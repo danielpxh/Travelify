@@ -1,0 +1,35 @@
+{
+  "activeNotes": [
+    {
+      "id": "agtzaW1wbGUtbm90ZXIRCxIETm90ZRiAgMi40--YCAw",
+      "content": "## Final Year Project Idea Generating & Planning\r\n\r\n### 1. Do Research on what FYP can I try to do (at least)\r\n\r\n1. https://dev.to/qaiserabbas/final-year-project-ideas-for-software-engineering-144\r\n\r\nBackground Research Progress:\r\n\r\nAt first, I was thinking about Game-Based Learning from the article above but I could not provide a better or new solution because it is too hard to come-up with the current landscape of GBL. Asked my friends about the project idea, but they agreed that it was too rough to do-so. If you do not know what I am talking, this is what I meant.\r\n\r\n```\r\nResearch Contribution: \r\nYour work will make a worthwhile contribution to the field if it fulfils one or more of the following: \r\ni.\tIt proposes a new solution to a new problem (Invention),\r\nii.\tIt proposes a new solution to a known (established) problem (Improvement), or\r\niii.\tApplies a known solution to a new problem.\r\n```\r\n\r\nThat is why I have another shared idea from my friends. They recommend me to do something like a travel guide chatbot but with a twist. Instead of just chatgpt-style paragraphs, why not make it GUI and simplify it. The reasons are, there are too many AI chatbots with such features but it did not accurate bringing out what users wants. Too much lengthy and unnecessary of information. Instead, make it simple and easy for users. Make it user-friendly can help improve and also reduce the preparation of travelling beforehand.\r\n\r\nIntroduce \"Travelify\" or \"Tipsstravel\" (backup name of the website and application) \r\n'pronounced, Travel-lee-five' and 'tips-c-travel'\r\n\r\n\r\n\r\n\r\n",
+      "creationDate": "2024-05-01T16:59:56.136Z",
+      "lastModified": "2024-05-02T10:32:29.977Z",
+      "markdown": true,
+      "publicURL": "http://simp.ly/p/fYRs1V"
+    }
+  ],
+  "trashedNotes": [
+    {
+      "id": "8f03675c-d4c2-4d64-87e7-db103210939a",
+      "content": "",
+      "creationDate": "2024-05-01T16:59:25.348Z",
+      "lastModified": "2024-05-01T16:59:37.303Z",
+      "markdown": true
+    },
+    {
+      "id": "60caa5fe-bbd5-43fc-a849-997e901c55a7",
+      "content": "",
+      "creationDate": "2024-05-01T16:59:29.553Z",
+      "lastModified": "2024-05-01T16:59:39.343Z",
+      "markdown": true
+    },
+    {
+      "id": "02c55927-736d-416a-b35a-93c462c8d8cc",
+      "content": "",
+      "creationDate": "2024-05-01T16:59:29.631Z",
+      "lastModified": "2024-05-01T16:59:41.653Z",
+      "markdown": true
+    }
+  ]
+}
