@@ -1,0 +1,8 @@
+1. https://www.youtube.com/watch?v=ILzEhHJVAQ4
+2. https://www.youtube.com/watch?v=ZuDIXV94Z1w&ab_channel=WebDevCody
+
+
+
+I follow this for the setup:
+
+https://medium.com/@saikise/how-to-set-up-vs-code-for-next-js-development-app-router-typescript-tailwind-eslint-prettier-3761b7006267
