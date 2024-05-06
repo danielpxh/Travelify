@@ -1,2 +1,6 @@
+ES6 and ES7 and ES 7+ libs curly brackets vs none
 https://www.google.com/search?q=WHY+SOME+LIBRARY+IN+NEXT+JS+HAVE+BRACKETS+WHILE+SOME+DON%27T&rlz=1C1GCEU_enMY959MY959&oq=WHY+SOME+LIBRARY+IN+NEXT+JS+HAVE+BRACKETS+WHILE+SOME+DON%27T&gs_lcrp=EgZjaHJvbWUyBggAEEUYOTIHCAEQIRigAdIBCDg2ODVqMGo3qAIAsAIA&sourceid=chrome&ie=UTF-8
 
+
+How to set up custom font and properties
+https://stackoverflow.com/questions/76362978/how-to-import-custom-google-fonts-in-nextjs-13-link-tags-not-working
