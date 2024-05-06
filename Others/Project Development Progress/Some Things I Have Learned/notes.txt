@@ -4,3 +4,8 @@ https://www.google.com/search?q=WHY+SOME+LIBRARY+IN+NEXT+JS+HAVE+BRACKETS+WHILE+
 
 How to set up custom font and properties
 https://stackoverflow.com/questions/76362978/how-to-import-custom-google-fonts-in-nextjs-13-link-tags-not-working
+
+AI generative image setting
+https://picsart.com/create/editor?category=photos&app=t2i&prompt=travelify
+
+neon + minimalistic + minimalism + futurism+ 3D
