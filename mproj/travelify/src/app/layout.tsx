@@ -8,7 +8,7 @@ const poppins = Poppins({
   variable: '--font-poppins',
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900']
 });
-
+ 
 export const metadata: Metadata = {
   title: "Travelify",
   description: "Travelify is an simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand.",
