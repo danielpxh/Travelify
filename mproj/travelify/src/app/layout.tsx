@@ -10,7 +10,7 @@ const poppins = Poppins({
 });
  
 export const metadata: Metadata = {
-  title: "Homme | Travelify",
+  title: "Home | Travelify",
   description: "Travelify is an simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand.",
 };
 
