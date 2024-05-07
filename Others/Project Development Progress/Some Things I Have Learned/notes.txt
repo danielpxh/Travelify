@@ -9,3 +9,15 @@ AI generative image setting
 https://picsart.com/create/editor?category=photos&app=t2i&prompt=travelify
 
 neon + minimalistic + minimalism + futurism+ 3D
+
+
+pnpm installation:
+https://pnpm.io/cli/install#
+https://pnpm.io/installation
+https://dev.to/adiatiayu/how-to-install-pnpm-with-npm-on-windows-11-5gbn
+
+at git bash, type which pnpm to find the exact file location
+
+
+ex, mine one: C:\Users\danie\AppData\Roaming\npm\pnpm
+
