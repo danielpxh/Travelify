@@ -2,5 +2,6 @@ https://realfavicongenerator.net/
 
 
 https://www.youtube.com/watch?v=FRliofiugS8&ab_channel=HosnaQasmei
+https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons#image-files-ico-jpg-png
 
 this is helpful considering I always forgot to bring icon.png in lol
