@@ -28,7 +28,7 @@ export default function RootLayout({
           rel="icon"
           href="/icon?<generated>"
           type="image/<generated>"
-          sizes="<generated>"
+          sizes="<generated>"   
         />
 
         {/* Apple Favicons */}
