@@ -10,6 +10,7 @@ import { Moon, Sun, Menu, LogIn } from "lucide-react"
 const navItems = [
     { href: '/', label: 'Home' },
     { href: '/aboutus', label: 'About Us' },
+    { href: '/donate', label: 'Donate' },
 ]
 
 export default function NavigationBar() {
