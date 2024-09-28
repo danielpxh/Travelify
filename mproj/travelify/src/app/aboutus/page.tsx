@@ -1,11 +1,17 @@
+"use client"
+
 import React from 'react'
 import AboutUsPage from "@/components/aboutus/AboutUs"
-import Sidebar from "@/components/sidebar/SideBar"
+import NavigationBar from '@/components/header/Header'
+import Footer from '@/components/footer/Footer'
+
 
 export default function AboutUs() {
   return (
-    <div>
-        <AboutUsPage />
-    </div>
+    <>
+      <NavigationBar />
+      <AboutUsPage />
+      <Footer />
+    </>
   )
 }

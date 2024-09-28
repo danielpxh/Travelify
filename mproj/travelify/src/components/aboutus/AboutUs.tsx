@@ -1,24 +1,21 @@
-import React from 'react'
-
-export default function AboutUs() {
+export default function AboutUsPage() {
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-4xl font-bold mb-4">About Travelify</h1>
-      <p className="text-lg mb-4">
-        Travelify is an simple and user-friendly AI-powered travel assistant
-        that helps you plan your trips beforehand. 
-      </p>
-      <p className="text-lg mb-4">
-        Vestibulum ante ipsum primis in faucibus orci luctus et ultrices
-        posuere cubilia curae; Sed vitae semper nunc. Sed auctor consectetur
-        nunc, id lacinia nisl. Nulla facilisi. Sed auctor consectetur nunc,
-        id lacinia nisl. Nulla facilisi.
-      </p>
-      <p className="text-lg mb-4">
-        Fusce id nunc ac nunc tincidunt aliquet. Sed vitae semper nunc. Sed
-        auctor consectetur nunc, id lacinia nisl. Nulla facilisi. Sed auctor
-        consectetur nunc, id lacinia nisl. Nulla facilisi.
-      </p>
+    <div className="container mx-auto px-4 py-16 md:py-24">
+      <h1 className="text-4xl font-bold mb-8 text-center">About Travelify</h1>
+      <div className="max-w-3xl mx-auto space-y-6 text-lg">
+        <p>
+          Travelify is an innovative, AI-powered travel assistant designed to revolutionize the way you plan and experience your trips. Our mission is to make travel planning simple, enjoyable, and tailored to your unique preferences.
+        </p>
+        <p>
+          Founded by a team of travel enthusiasts and AI experts, Travelify combines cutting-edge artificial intelligence with a deep understanding of travelers&apos; needs. We believe that every journey should be as unique as the traveler themselves, and our AI-driven platform makes this possible.
+        </p>
+        <p>
+          With Travelify, you can say goodbye to hours of research and overwhelming choices. Our intelligent system learns from your preferences, considers factors like budget, time constraints, and personal interests, and creates personalized itineraries that perfectly match your travel style.
+        </p>
+        <p>
+          Whether you&apos;re a solo adventurer, a couple seeking a romantic getaway, or a family planning the perfect vacation, Travelify is here to ensure your trip is unforgettable. Join us in embracing the future of travel planning, where technology meets wanderlust to create experiences that last a lifetime.
+        </p>
+      </div>
     </div>
   )
 }
