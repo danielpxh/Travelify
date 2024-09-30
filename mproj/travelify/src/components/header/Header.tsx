@@ -6,10 +6,12 @@ import Link from 'next/link'
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Moon, Sun, Menu, LogIn } from "lucide-react"
+import React from 'react'
 
 const navItems = [
     { href: '/', label: 'Home' },
     { href: '/aboutus', label: 'About Us' },
+    { href: '/contactus', label: 'Contact Us' },
     { href: '/donate', label: 'Donate' },
 ]
 

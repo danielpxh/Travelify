@@ -6,7 +6,7 @@ import NavigationBar from '@/components/header/Header'
 import Footer from '@/components/footer/Footer'
 
 
-export default function AboutUs() {
+export default function Planning() {
     return (
         <>
             <NavigationBar />

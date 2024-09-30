@@ -2,39 +2,93 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
+import { supabase } from '@/lib/supabaseClient'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Loader2 } from "lucide-react"
+import React from 'react'
+import CryptoJS from 'crypto-js'
 
 export default function SignUpPage() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [error, setError] = useState<string | null>(null)
+    const [isLoading, setIsLoading] = useState(false)
     const router = useRouter()
-    const supabase = createClientComponentClient()
 
     const handleSignUp = async (e: React.FormEvent) => {
-        e.preventDefault()
-        setError(null)
+        e.preventDefault();
+        setError(null);
+        setIsLoading(true);
 
         try {
-            const { error } = await supabase.auth.signUp({
+            // Check if the user already exists in the 'users' table by email
+            const { data: existingUser, error: fetchError } = await supabase
+                .from('users')
+                .select('id')
+                .eq('email', email)
+                .single();
+
+            if (fetchError && fetchError.code !== 'PGRST116') { // Ignore not found errors
+                throw fetchError;
+            }
+
+            if (existingUser) {
+                throw new Error("User already exists. Please log in.");
+            }
+
+            // Sign up the user
+            const { data, error } = await supabase.auth.signUp({
                 email,
                 password,
                 options: {
                     emailRedirectTo: `${window.location.origin}/auth/callback`,
                 },
-            })
+            });
 
-            if (error) throw error
+            if (error) throw error;
 
-            alert('Check your email for the confirmation link!')
-            router.push('/login')
+            // Check if user was created
+            if (data.user) {
+                // Hash the password using SHA-256
+                const hashedPassword = CryptoJS.SHA256(password).toString(CryptoJS.enc.Hex);
+
+                // Try to insert user data into the 'users' table
+                const { error: insertError } = await supabase
+                    .from('users')
+                    .insert([{ id: data.user.id, email, password: hashedPassword }]);
+
+                if (insertError) {
+                    // If insertion fails due to duplicate key, update the existing record
+                    if (insertError.code === '23505') {
+                        const { error: updateError } = await supabase
+                            .from('users')
+                            .update({ email, password: hashedPassword })
+                            .eq('id', data.user.id);
+
+                        if (updateError) throw updateError;
+                    } else {
+                        throw insertError;
+                    }
+                }
+
+                alert('Check your email for the confirmation link!');
+                router.push('/login');
+            } else {
+                throw new Error("User creation failed.");
+            }
         } catch (error) {
-            setError((error as Error).message)
+            if (error instanceof Error) {
+                setError(error.message);
+            } else {
+                setError('An unexpected error occurred');
+            }
+            console.error('Detailed error:', error);
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -75,7 +129,16 @@ export default function SignUpPage() {
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     )}
-                    <Button type="submit" className="w-full mt-4">Sign Up</Button>
+                    <Button type="submit" className="w-full mt-4" disabled={isLoading}>
+                        {isLoading ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Signing Up...
+                            </>
+                        ) : (
+                            'Sign Up'
+                        )}
+                    </Button>
                 </form>
             </CardContent>
             <CardFooter>
