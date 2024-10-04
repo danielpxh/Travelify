@@ -91,10 +91,10 @@ export default function ContactUsPage() {
                                             <SelectValue placeholder="Select a subject" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="general">General Inquiry</SelectItem>
-                                            <SelectItem value="support">Customer Support</SelectItem>
-                                            <SelectItem value="feedback">Feedback</SelectItem>
-                                            <SelectItem value="partnership">Partnership Opportunities</SelectItem>
+                                            <SelectItem value="General">General Inquiry</SelectItem>
+                                            <SelectItem value="Support">Customer Support</SelectItem>
+                                            <SelectItem value="Feedback">Feedback</SelectItem>
+                                            <SelectItem value="Partnership">Partnership Opportunities</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
