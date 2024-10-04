@@ -100,7 +100,7 @@ export default function SignUpPage() {
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.5 }}
         >
-            <Card className="w-[350px] mx-auto mt-20 mb-20">
+            <Card className="w-[350px] mx-auto mt-28 mb-28">
                 <CardHeader>
                     <CardTitle>Sign Up</CardTitle>
                     <CardDescription>Create a new account to get started.</CardDescription>
