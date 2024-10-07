@@ -54,8 +54,8 @@ export default function ContactUsPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-8">
-            <h1 className="text-3xl font-bold text-center mb-8">Contact Us</h1>
+        <div className="container mx-auto px-4 py-8 mt-4 mb-20">
+            <h1 className="text-4xl font-bold text-center mb-8">Contact Us</h1>
             <div className="grid md:grid-cols-2 gap-8">
                 <Card className="w-full">
                     <CardHeader>

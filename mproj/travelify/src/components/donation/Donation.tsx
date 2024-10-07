@@ -24,7 +24,7 @@ export default function DonationPage() {
     }, [])
 
     return (
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto mt-28 mb-40">
             <Card className="max-w-2xl mx-auto">
                 <CardHeader>
                     <CardTitle className="text-3xl font-bold">Support Travelify</CardTitle>
