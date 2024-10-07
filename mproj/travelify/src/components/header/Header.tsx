@@ -3,9 +3,21 @@
 import { useState, useEffect } from 'react'
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
+import { User } from '@supabase/supabase-js'
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Moon, Sun, Menu, LogIn } from "lucide-react"
+import { Moon, Sun, Menu, LogIn, LogOut, Settings, LayoutDashboard } from "lucide-react"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import React from 'react'
 
 const navItems = [
@@ -19,6 +31,9 @@ export default function NavigationBar() {
     const [isOpen, setIsOpen] = useState(false)
     const { theme, setTheme, systemTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
+    const [user, setUser] = useState<User | null>(null)
+    const router = useRouter()
+    const supabase = createClientComponentClient()
 
     useEffect(() => {
         setMounted(true)
@@ -29,7 +44,21 @@ export default function NavigationBar() {
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
             setTheme(prefersDark ? 'dark' : 'light')
         }
-    }, [setTheme])
+
+        const getUser = async () => {
+            const { data: { user } } = await supabase.auth.getUser()
+            setUser(user)
+        }
+        getUser()
+
+        const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+            setUser(session?.user ?? null)
+        })
+
+        return () => {
+            authListener.subscription.unsubscribe()
+        }
+    }, [setTheme, supabase.auth])
 
     useEffect(() => {
         if (theme) {
@@ -43,6 +72,12 @@ export default function NavigationBar() {
     const toggleTheme = () => {
         const newTheme = currentTheme === 'light' ? 'dark' : 'light'
         setTheme(newTheme)
+    }
+
+    const handleLogout = async () => {
+        await supabase.auth.signOut()
+        router.push('/')
+        router.refresh()
     }
 
     if (!mounted) return null
@@ -71,12 +106,49 @@ export default function NavigationBar() {
                     >
                         {currentTheme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                     </Button>
-                    <Button variant="outline" size="sm" asChild>
-                        <Link href="/login">
-                            <LogIn className="h-4 w-4 mr-2" />
-                            Login
-                        </Link>
-                    </Button>
+                    {user ? (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarImage src={user.user_metadata.avatar_url} alt={user.email ?? ""} />
+                                        <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="w-56" align="end" forceMount>
+                                <DropdownMenuLabel className="font-normal">
+                                    <div className="flex flex-col space-y-1">
+                                        <p className="text-sm font-medium leading-none">{user.email}</p>
+                                        <p className="text-xs leading-none text-muted-foreground">
+                                            {user.email}
+                                        </p>
+                                    </div>
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => router.push('/dashboard')}>
+                                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                                    <span>Dashboard</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => router.push('/settings')}>
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    <span>Settings</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={handleLogout}>
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    <span>Log out</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    ) : (
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href="/login">
+                                <LogIn className="h-4 w-4 mr-2" />
+                                Login
+                            </Link>
+                        </Button>
+                    )}
                 </nav>
                 <Sheet open={isOpen} onOpenChange={setIsOpen}>
                     <SheetTrigger asChild>
@@ -114,12 +186,33 @@ export default function NavigationBar() {
                                     </>
                                 )}
                             </Button>
-                            <Button variant="outline" size="sm" asChild className="w-full justify-start">
-                                <Link href="/login" onClick={() => setIsOpen(false)}>
-                                    <LogIn className="h-4 w-4 mr-2" />
-                                    Login
-                                </Link>
-                            </Button>
+                            {user ? (
+                                <>
+                                    <Button variant="outline" size="sm" asChild className="w-full justify-start" onClick={() => { router.push('/dashboard'); setIsOpen(false); }}>
+                                        <Link href="/dashboard">
+                                            <LayoutDashboard className="h-4 w-4 mr-2" />
+                                            Dashboard
+                                        </Link>
+                                    </Button>
+                                    <Button variant="outline" size="sm" asChild className="w-full justify-start" onClick={() => { router.push('/settings'); setIsOpen(false); }}>
+                                        <Link href="/settings">
+                                            <Settings className="h-4 w-4 mr-2" />
+                                            Settings
+                                        </Link>
+                                    </Button>
+                                    <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => { handleLogout(); setIsOpen(false); }}>
+                                        <LogOut className="h-4 w-4 mr-2" />
+                                        Log out
+                                    </Button>
+                                </>
+                            ) : (
+                                <Button variant="outline" size="sm" asChild className="w-full justify-start">
+                                    <Link href="/login" onClick={() => setIsOpen(false)}>
+                                        <LogIn className="h-4 w-4 mr-2" />
+                                        Login
+                                    </Link>
+                                </Button>
+                            )}
                         </nav>
                     </SheetContent>
                 </Sheet>

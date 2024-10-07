@@ -100,19 +100,19 @@ export default function Footer() {
                                 © {currentYear} Travelify. All rights reserved.
                             </div>
                             <div className="flex space-x-4">
-                                <Link href="https://facebook.com" target="_blank" rel="noopener noreferrer">
+                                <Link href="https://facebook.com/travelify" target="_blank" rel="noopener noreferrer">
                                     <Facebook className="h-5 w-5" />
                                 </Link>
-                                <Link href="https://twitter.com" target="_blank" rel="noopener noreferrer">
+                                <Link href="https://twitter.com/travelify" target="_blank" rel="noopener noreferrer">
                                     <Twitter className="h-5 w-5" />
                                 </Link>
-                                <Link href="https://instagram.com" target="_blank" rel="noopener noreferrer">
+                                <Link href="https://instagram.com/travelify" target="_blank" rel="noopener noreferrer">
                                     <Instagram className="h-5 w-5" />
                                 </Link>
-                                <Link href="https://linkedin.com" target="_blank" rel="noopener noreferrer">
+                                <Link href="https://linkedin.com/travelify" target="_blank" rel="noopener noreferrer">
                                     <Linkedin className="h-5 w-5" />
                                 </Link>
-                                <Link href="mailto:contact@travelify.com">
+                                <Link href="mailto:official.travelify@gmail.com">
                                     <Mail className="h-5 w-5" />
                                 </Link>
                             </div>
