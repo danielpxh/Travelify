@@ -17,7 +17,7 @@ export default function Hero() {
                         Travelify is your AI-powered travel assistant, helping you create unforgettable journeys with personalized recommendations and smart planning.
                     </p>
                     <Button asChild size="lg" variant="secondary">
-                        <Link href="/SearchInterface">Start Planning</Link>
+                        <Link href="/plan">Start Planning</Link>
                     </Button>
                 </div>
             </section>
