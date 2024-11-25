@@ -26,23 +26,8 @@ export default function SignUpPage() {
         setIsLoading(true);
 
         try {
-            // Check if the user already exists in the 'users' table by email
-            const { data: existingUser, error: fetchError } = await supabase
-                .from('users')
-                .select('id')
-                .eq('email', email)
-                .single();
-
-            if (fetchError && fetchError.code !== 'PGRST116') { // Ignore not found errors
-                throw fetchError;
-            }
-
-            if (existingUser) {
-                throw new Error("User already exists. Please log in.");
-            }
-
-            // Sign up the user
-            const { data, error } = await supabase.auth.signUp({
+            // First, attempt to sign up the user with Supabase Auth
+            const { data: authData, error: authError } = await supabase.auth.signUp({
                 email,
                 password,
                 options: {
@@ -50,48 +35,54 @@ export default function SignUpPage() {
                 },
             });
 
-            if (error) throw error;
+            if (authError) {
+                throw authError;
+            }
 
-            // Check if user was created
-            if (data.user) {
-                // Hash the password using SHA-256
-                const hashedPassword = CryptoJS.SHA256(password).toString(CryptoJS.enc.Hex);
+            if (!authData.user) {
+                throw new Error("Failed to create user account");
+            }
 
-                // Try to insert user data into the 'users' table
-                const { error: insertError } = await supabase
-                    .from('users')
-                    .insert([{ id: data.user.id, email, password: hashedPassword }]);
+            // Hash the password
+            const hashedPassword = CryptoJS.SHA256(password).toString(CryptoJS.enc.Hex);
 
-                if (insertError) {
-                    // If insertion fails due to duplicate key, update the existing record
-                    if (insertError.code === '23505') {
-                        const { error: updateError } = await supabase
-                            .from('users')
-                            .update({ email, password: hashedPassword })
-                            .eq('id', data.user.id);
+            // Insert into users table with a delay to ensure auth is completed
+            await new Promise(resolve => setTimeout(resolve, 1000));
 
-                        if (updateError) throw updateError;
-                    } else {
-                        throw insertError;
+            const { error: insertError } = await supabase
+                .from('users')
+                .insert([
+                    {
+                        id: authData.user.id,
+                        email: authData.user.email,
+                        password: hashedPassword,
+                        created_at: new Date().toISOString()
                     }
-                }
+                ])
+                .single();
 
-                alert('Check your email for the confirmation link!');
-                router.push('/login');
-            } else {
-                throw new Error("User creation failed.");
+            if (insertError) {
+                console.error('Insert error:', insertError);
+                // If the error is not a duplicate key error, throw it
+                if (insertError.code !== '23505') {
+                    throw insertError;
+                }
             }
-        } catch (error) {
-            if (error instanceof Error) {
-                setError(error.message);
-            } else {
-                setError('An unexpected error occurred');
+
+            router.push('/login');
+
+        } catch (error: any) {
+            console.error('Signup error:', error);
+            setError(error.message || 'An unexpected error occurred during sign up');
+            
+            // If we failed, attempt to clean up the auth user
+            if (error.message !== "User already exists. Please log in.") {
+                await supabase.auth.signOut();
             }
-            console.error('Detailed error:', error);
         } finally {
             setIsLoading(false);
         }
-    }
+    };
 
     return (
         <motion.div
@@ -128,6 +119,7 @@ export default function SignUpPage() {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
+                                    minLength={6}
                                 />
                             </div>
                         </div>
