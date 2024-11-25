@@ -42,7 +42,10 @@ export default function DonationPage() {
                     </p>
                     <p className="font-semibold">
                         Click the &quot;Support me&quot; button in the bottom left corner to make a donation through Ko-fi.
-                        Thank you for your generosity!
+                        Or <a href="https://ko-fi.com/travelify" target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">here</a>!<div className="
+                        "></div>
+                        <br></br>
+                        Once again, thank you for your generosity!
                     </p>
                 </CardContent>
             </Card>

@@ -1,6 +1,6 @@
 export default function AboutUsPage() {
   return (
-    <div className="container mx-auto px-4 py-8 mb-8 md:py-12">
+    <div className="container mx-auto px-4 py-8 mb-8 md:py-16">
       <h1 className="text-4xl font-bold mb-8 text-center">About Travelify</h1>
       <div className="max-w-3xl mx-auto space-y-6 text-lg">
         <p>
