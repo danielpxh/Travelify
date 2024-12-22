@@ -1,0 +1,638 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import { useCompletion } from "ai/react";
+import axios from "axios";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useToast } from "@/components/ui/toaster";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Loader2,
+  MapPin,
+  Calendar,
+  DollarSign,
+  Compass,
+  Tag,
+  Search,
+  Plane,
+  Edit,
+  Check,
+  CloudSun,
+} from "lucide-react";
+
+interface Destination {
+  name: string;
+  description: string;
+  attractions: string[];
+  image: string;
+  bestTimeToVisit: string;
+  estimatedBudget: string;
+}
+
+interface ItineraryDay {
+  day: number;
+  activities: string[];
+}
+
+interface Place {
+  name: string;
+  kinds: string;
+  point: {
+    lat: number;
+    lon: number;
+  };
+  details: {
+    image?: string;
+    description?: string;
+    opening_hours?: string;
+    website?: string;
+  };
+}
+
+interface Weather {
+  main: {
+    temp: number;
+  };
+  weather: Array<{
+    description: string;
+  }>;
+}
+
+export default function Plan() {
+  const [destination, setDestination] = useState("");
+  const [searchResults, setSearchResults] = useState<Destination[]>([]);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [exchangeRate, setExchangeRate] = useState<number | null>(null);
+  const [preferences, setPreferences] = useState({
+    travelStyle: "relaxed",
+    budget: "medium",
+    interests: "",
+    duration: 3,
+    mustSeeDestinations: "",
+  });
+  const [loading, setLoading] = useState(false);
+  const [itinerary, setItinerary] = useState<ItineraryDay[]>([]);
+  const [currentStep, setCurrentStep] = useState(1);
+  const { toast } = useToast();
+
+  const {
+    complete,
+    completion,
+    isLoading: isTipLoading,
+  } = useCompletion({
+    api: "/api/generate-tip",
+  });
+
+const handleSearch = async (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!destination) {
+    toast({
+      title: "Error",
+      description: "Please enter a destination in Malaysia.",
+      variant: "destructive",
+    });
+    return;
+  }
+  setLoading(true);
+  try {
+    const response = await fetch(
+      `/api/malaysia-destinations?search=${encodeURIComponent(destination)}`
+    );
+    if (!response.ok) throw new Error("Failed to fetch destinations");
+    const data = await response.json();
+    setSearchResults(data);
+    if (data.length > 0) {
+      const [weatherResponse, exchangeRateResponse] = await Promise.all([
+        axios.get(`/api/weather?city=${encodeURIComponent(data[0].name)}`),
+        axios.get("/api/exchange-rate"),
+      ]);
+      setWeather(weatherResponse.data);
+      setExchangeRate(exchangeRateResponse.data.conversion_rates.USD);
+      await generateTip(data[0].name);
+    }
+    setCurrentStep(2);
+  } catch (error) {
+    toast({
+      title: "Error",
+      description: "Failed to fetch data. Please try again.",
+      variant: "destructive",
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const generateTip = async (destinationName: string) => {
+    const prompt = `Generate a travel tip for ${destinationName}, Malaysia. 
+    Travel style: ${preferences.travelStyle}. 
+    Budget: ${preferences.budget}. 
+    Interests: ${preferences.interests}.`;
+    await complete(prompt);
+  };
+
+  const handlePreferenceChange = (key: string, value: string | number) => {
+    setPreferences((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const generateItinerary = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/generate-itinerary", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          destination: searchResults[0].name,
+          preferences: preferences,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to generate itinerary");
+      const data = await response.json();
+      setItinerary(data.itinerary);
+      setCurrentStep(3);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate itinerary. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateItineraryDay = (dayIndex: number, activities: string[]) => {
+    setItinerary((prev) =>
+      prev.map((day, index) =>
+        index === dayIndex ? { ...day, activities } : day
+      )
+    );
+  };
+
+  const renderStep = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <div className="grid md:grid-cols-2 gap-8">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Compass className="mr-2" /> Travel Preferences
+                </CardTitle>
+                <CardDescription>
+                  Customize your journey to match your style
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form className="space-y-6">
+                  <div>
+                    <Label className="text-lg">Travel Style</Label>
+                    <RadioGroup
+                      defaultValue={preferences.travelStyle}
+                      onValueChange={(value) =>
+                        handlePreferenceChange("travelStyle", value)
+                      }
+                      className="flex space-x-4 mt-2"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="relaxed" id="relaxed" />
+                        <Label htmlFor="relaxed">Relaxed</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="adventurous" id="adventurous" />
+                        <Label htmlFor="adventurous">Adventurous</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                  <div>
+                    <Label className="text-lg">Budget</Label>
+                    <RadioGroup
+                      defaultValue={preferences.budget}
+                      onValueChange={(value) =>
+                        handlePreferenceChange("budget", value)
+                      }
+                      className="flex space-x-4 mt-2"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="budget" id="budget" />
+                        <Label htmlFor="budget">Budget</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="medium" id="medium" />
+                        <Label htmlFor="medium">Medium</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="luxury" id="luxury" />
+                        <Label htmlFor="luxury">Luxury</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                  <div>
+                    <Label htmlFor="interests" className="text-lg">
+                      Interests
+                    </Label>
+                    <Textarea
+                      id="interests"
+                      value={preferences.interests}
+                      onChange={(e) =>
+                        handlePreferenceChange("interests", e.target.value)
+                      }
+                      placeholder="e.g., history, food, nature (comma-separated)"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="duration" className="text-lg">
+                      Trip Duration (days)
+                    </Label>
+                    <Slider
+                      id="duration"
+                      min={1}
+                      max={14}
+                      step={1}
+                      value={[preferences.duration]}
+                      onValueChange={(value) =>
+                        handlePreferenceChange("duration", value[0])
+                      }
+                      className="mt-2"
+                    />
+                    <span className="block mt-2 text-center">
+                      {preferences.duration} days
+                    </span>
+                  </div>
+                  <div>
+                    <Label htmlFor="mustSeeDestinations" className="text-lg">
+                      Must-See Destinations
+                    </Label>
+                    <Textarea
+                      id="mustSeeDestinations"
+                      value={preferences.mustSeeDestinations}
+                      onChange={(e) =>
+                        handlePreferenceChange(
+                          "mustSeeDestinations",
+                          e.target.value
+                        )
+                      }
+                      placeholder="e.g., Petronas Towers, Batu Caves (comma-separated)"
+                      className="mt-2"
+                    />
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Search className="mr-2" /> Find Your Destination
+                </CardTitle>
+                <CardDescription>
+                  Explore the diverse locations Malaysia has to offer
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSearch} className="space-y-4">
+                  <div>
+                    <Label htmlFor="destination" className="text-lg">
+                      Destination
+                    </Label>
+                    <Input
+                      id="destination"
+                      placeholder="Enter destination in Malaysia"
+                      value={destination}
+                      onChange={(e) => setDestination(e.target.value)}
+                      className="mt-2"
+                    />
+                  </div>
+                  <Button type="submit" disabled={loading} className="w-full">
+                    {loading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Plane className="mr-2 h-4 w-4" />
+                    )}
+                    {loading ? "Searching..." : "Explore Destination"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      case 2:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <MapPin className="mr-2" /> Discover {searchResults[0].name}
+              </CardTitle>
+              <CardDescription>
+                Uncover the beauty and excitement of your chosen destination
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="overview" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="overview">Overview</TabsTrigger>
+                  <TabsTrigger value="attractions">Attractions</TabsTrigger>
+                  <TabsTrigger value="tips">Travel Tips</TabsTrigger>
+                </TabsList>
+                <TabsContent value="overview">
+                  <div className="grid md:grid-cols-2 gap-4 mt-4">
+                    <Image
+                      src={searchResults[0].image}
+                      alt={searchResults[0].name}
+                      width={500}
+                      height={300}
+                      className="w-full h-64 object-cover rounded-lg"
+                    />
+                    <div className="space-y-4">
+                      <p>{searchResults[0].description}</p>
+                      <div className="flex items-center">
+                        <Calendar className="mr-2" />
+                        <span>
+                          Best time to visit: {searchResults[0].bestTimeToVisit}
+                        </span>
+                      </div>
+                      <div className="flex items-center">
+                        <DollarSign className="mr-2" />
+                        <span>
+                          Estimated budget: {searchResults[0].estimatedBudget}
+                        </span>
+                      </div>
+                      {weather && (
+                        <div className="flex items-center">
+                          <CloudSun className="mr-2" />
+                          <span>
+                            Current weather: {weather.main.temp}°C,{" "}
+                            {weather.weather[0].description}
+                          </span>
+                        </div>
+                      )}
+                      {exchangeRate && (
+                        <div className="flex items-center">
+                          <DollarSign className="mr-2" />
+                          <span>
+                            Exchange rate: 1 MYR = {exchangeRate.toFixed(2)} USD
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </TabsContent>
+                <TabsContent value="attractions">
+                  <ScrollArea className="h-[400px] mt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {places.map((place, index) => (
+                        <Card key={index} className="overflow-hidden">
+                          <CardHeader className="p-4">
+                            <CardTitle className="text-lg">
+                              {place.name}
+                            </CardTitle>
+                            <CardDescription>
+                              {place.kinds.replace(/,/g, ", ")}
+                            </CardDescription>
+                          </CardHeader>
+                          {place.details.image && (
+                            <div className="relative h-48">
+                              <Image
+                                src={place.details.image}
+                                alt={place.name}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+                          <CardContent className="p-4">
+                            {place.details.description && (
+                              <p className="text-sm text-muted-foreground mb-2">
+                                {place.details.description}
+                              </p>
+                            )}
+                            {place.details.opening_hours && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <Calendar className="h-4 w-4" />
+                                <span>{place.details.opening_hours}</span>
+                              </div>
+                            )}
+                            {place.details.website && (
+                              <Button
+                                variant="link"
+                                className="p-0 h-auto text-sm"
+                                asChild
+                              >
+                                <a
+                                  href={place.details.website}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Visit Website
+                                </a>
+                              </Button>
+                            )}
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </TabsContent>
+                <TabsContent value="tips">
+                  {completion ? (
+                    <div className="mt-4 space-y-4">
+                      <p>{completion}</p>
+                      <Button
+                        onClick={() => generateTip(searchResults[0].name)}
+                        disabled={isTipLoading}
+                      >
+                        {isTipLoading ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : null}
+                        {isTipLoading ? "Generating..." : "Get Another Tip"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="mt-4">
+                      <Button
+                        onClick={() => generateTip(searchResults[0].name)}
+                        disabled={isTipLoading}
+                      >
+                        {isTipLoading ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : null}
+                        {isTipLoading ? "Generating..." : "Get AI Travel Tip"}
+                      </Button>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
+              <Button
+                onClick={generateItinerary}
+                disabled={loading}
+                className="w-full mt-4"
+              >
+                {loading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : null}
+                {loading ? "Generating Itinerary..." : "Generate AI Itinerary"}
+              </Button>
+            </CardContent>
+          </Card>
+        );
+      case 3:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Edit className="mr-2" /> Customize Your Itinerary
+              </CardTitle>
+              <CardDescription>
+                Fine-tune your plan with our easy-to-use interface
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {itinerary.map((day, index) => (
+                <div key={index} className="mb-4">
+                  <h3 className="text-lg font-semibold mb-2">Day {day.day}</h3>
+                  <ul className="space-y-2">
+                    {day.activities.map((activity, actIndex) => (
+                      <li key={actIndex} className="flex items-center">
+                        <Input
+                          value={activity}
+                          onChange={(e) => {
+                            const newActivities = [...day.activities];
+                            newActivities[actIndex] = e.target.value;
+                            updateItineraryDay(index, newActivities);
+                          }}
+                          className="flex-grow mr-2"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => {
+                            const newActivities = day.activities.filter(
+                              (_, i) => i !== actIndex
+                            );
+                            updateItineraryDay(index, newActivities);
+                          }}
+                        >
+                          <Loader2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const newActivities = [...day.activities, ""];
+                      updateItineraryDay(index, newActivities);
+                    }}
+                    className="mt-2"
+                  >
+                    Add Activity
+                  </Button>
+                </div>
+              ))}
+              <Button onClick={() => setCurrentStep(4)} className="w-full mt-4">
+                Finalize Itinerary
+              </Button>
+            </CardContent>
+          </Card>
+        );
+      case 4:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Check className="mr-2" /> Your Journey is Ready!
+              </CardTitle>
+              <CardDescription>
+                Experience a perfectly tailored trip with on-the-go support
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p>
+                  Your personalized itinerary for {searchResults[0].name} is
+                  ready! Here&apos;s a summary of your trip:
+                </p>
+                <ul className="list-disc list-inside">
+                  <li>Duration: {preferences.duration} days</li>
+                  <li>Travel Style: {preferences.travelStyle}</li>
+                  <li>Budget: {preferences.budget}</li>
+                </ul>
+                <p>
+                  You can access your full itinerary anytime from your account.
+                  Don&apos;t forget to check our mobile app for on-the-go
+                  support during your trip!
+                </p>
+                <Button className="w-full">View Full Itinerary</Button>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-4 space-y-8">
+      <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+        <CardHeader>
+          <CardTitle className="text-4xl font-bold">
+            Plan Your Malaysian Adventure
+          </CardTitle>
+          <CardDescription className="text-lg text-white/80">
+            Discover the wonders of Malaysia with our AI-powered travel planner
+          </CardDescription>
+        </CardHeader>
+      </Card>
+
+      {renderStep()}
+
+      {currentStep < 4 && (
+        <div className="flex justify-between">
+          <Button
+            onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))}
+            disabled={currentStep === 1}
+          >
+            Previous
+          </Button>
+          <Button
+            onClick={() => setCurrentStep((prev) => Math.min(4, prev + 1))}
+            disabled={
+              currentStep === 4 ||
+              (currentStep === 1 && searchResults.length === 0)
+            }
+          >
+            Next
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

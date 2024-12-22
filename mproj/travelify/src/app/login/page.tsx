@@ -32,7 +32,7 @@ export default function Login() {
                 >
                     <NavigationBar />
                     <LoginPage />
-                    <Footer />
+                    <Footer isLoggedIn={false} />
                 </motion.div>
             )}
         </AnimatePresence>

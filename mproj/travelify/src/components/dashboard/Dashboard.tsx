@@ -58,20 +58,13 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-8 mb-24 md:py-24">
-            <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="container mx-auto px-4 py-8 mb-24 md:py-12">
+            <h1 className="text-3xl font-bold mb-6">My Dashboard</h1>
+            <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-1">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Welcome back, {userDetails?.full_name || user.email}</CardTitle>
-                        <CardDescription>Here&apos;s a summary of your profile</CardDescription>
+                        <CardTitle>Welcome back, {userDetails?.full_name || user.email}!</CardTitle>
                     </CardHeader>
-                    <CardContent>
-                        <p>Email: {user.email}</p>
-                        <p>Phone: {userDetails?.phone_number || 'Not set'}</p>
-                        <p>Address: {userDetails?.address || 'Not set'}</p>
-                        <Button className="mt-4" onClick={() => router.push('/settings')}>Update Profile</Button>
-                    </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>

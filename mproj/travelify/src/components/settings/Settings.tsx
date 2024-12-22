@@ -106,12 +106,12 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto mb-12 px-4 py-6 md:py-8">
             <h1 className="text-3xl font-bold mb-6">Settings</h1>
             <Card>
                 <CardHeader>
-                    <CardTitle>Profile Settings</CardTitle>
-                    <CardDescription>Update your personal information</CardDescription>
+                    <CardTitle>Update User Details</CardTitle>
+                    <CardDescription>Keep your user profile information up to date!</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={updateProfile} className="space-y-4">

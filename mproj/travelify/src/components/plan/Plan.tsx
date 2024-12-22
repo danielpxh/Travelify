@@ -1,245 +1,487 @@
-"use client"
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { differenceInDays } from "date-fns";
+import { Loader2, Compass } from "lucide-react";
+import {
+  FaPlaneDeparture,
+  FaPlaneArrival,
+  FaWallet,
+  FaDollarSign,
+  FaGem,
+  FaUser,
+  FaUsers,
+  FaCamera,
+  FaMountain,
+  FaTheaterMasks,
+  FaGlassCheers,
+  FaUtensilSpoon,
+  FaCarrot,
+  FaBacon,
+} from "react-icons/fa";
+import { MdFamilyRestroom } from "react-icons/md";
+import { TbFriends } from "react-icons/tb";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { DatePickerWithRange } from "@/components/ui/date-range-picker";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { OptionCard } from "@/components/OptionCard";
+import { RainbowButton } from "@/components/ui/rainbow-button";
+import { TripPlanningLoadingList } from "@/components/TripPlanningLoadingList";
+import { toast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
-import { useState } from 'react'
-import Image from 'next/image'
-import { useCompletion } from 'ai/react'
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Textarea } from "@/components/ui/textarea"
-import { useToast } from "@/hooks/use-toast"
-import { Loader2, MapPin, Calendar, DollarSign, Compass, Tag, Search, Plane } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Badge } from "@/components/ui/badge"
-
-interface Destination {
-    name: string
-    description: string
-    attractions: string[]
-    image: string
-    bestTimeToVisit: string
-    estimatedBudget: string
-}
+const formSchema = z.object({
+  from: z.string().min(2, { message: "From location is required" }),
+  to: z.string().min(2, { message: "To location is required" }),
+  dateRange: z
+    .object({
+      from: z.date(),
+      to: z.date(),
+    })
+    .refine(
+      (data) => {
+        if (!data?.from || !data?.to) return false;
+        const days = differenceInDays(data.to, data.from);
+        return days >= 1 && days <= 10;
+      },
+      {
+        message: "Trip duration must be between 1 and 10 days",
+      }
+    ),
+  budget: z.enum(["Budget", "Moderate", "Luxury"]),
+  travelingWith: z.enum(["Solo", "Couple", "Family", "Friends"]),
+  activities: z
+    .array(
+      z.enum(["Sight seeing", "Adventure", "Cultural experiences", "Nightlife"])
+    )
+    .min(1, { message: "Select at least one activity" }),
+  foodPreferences: z
+    .array(z.enum(["Local cuisine", "Vegan", "Keto"]))
+    .min(1, { message: "Select at least one food preference" }),
+  interests: z.string().optional(),
+  mustSeeDestinations: z.string().optional(),
+});
 
 export default function Plan() {
-    const [destination, setDestination] = useState('')
-    const [searchResults, setSearchResults] = useState<Destination[]>([])
-    const [preferences, setPreferences] = useState({
-        travelStyle: 'relaxed',
-        budget: 'medium',
-        interests: ''
-    })
-    const [loading, setLoading] = useState(false)
-    const { toast } = useToast()
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
-    const { complete, completion, isLoading: isTipLoading } = useCompletion({
-        api: '/api/generate-tip'
-    })
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      from: "",
+      to: "",
+      dateRange: {
+        from: new Date(),
+        to: new Date(new Date().setDate(new Date().getDate() + 7)),
+      },
+      budget: "Moderate",
+      travelingWith: "Solo",
+      activities: [],
+      foodPreferences: [],
+      interests: "",
+      mustSeeDestinations: "",
+    },
+  });
 
-    const handleSearch = async (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!destination) {
-            toast({
-                title: "Error",
-                description: "Please enter a destination in Malaysia.",
-                variant: "destructive"
-            })
-            return
-        }
-        setLoading(true)
-        try {
-            const response = await fetch(`/api/malaysia-destinations?search=${encodeURIComponent(destination)}`)
-            if (!response.ok) throw new Error('Failed to fetch destinations')
-            const data = await response.json()
-            setSearchResults(data)
-            if (data.length > 0) {
-                await generateTip(data[0].name)
-            }
-        } catch (error) {
-            toast({
-                title: "Error",
-                description: "Failed to fetch destinations. Please try again.",
-                variant: "destructive"
-            })
-        } finally {
-            setLoading(false)
-        }
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch("/api/generate-trip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+
+      if (!response.ok) throw new Error("Failed to generate trip");
+
+      const data = await response.json();
+      if (data.success) {
+        router.push(`/trip/${data.slug}`);
+      } else {
+        toast({
+          title: "Error generating itinerary",
+          description: data.error,
+        });
+      }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "An unknown error occurred";
+      toast({
+        title: "Error generating itinerary",
+        description: errorMessage,
+      });
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    const generateTip = async (destinationName: string) => {
-        const prompt = `Generate a travel tip for ${destinationName}, Malaysia. 
-    Travel style: ${preferences.travelStyle}. 
-    Budget: ${preferences.budget}. 
-    Interests: ${preferences.interests}.`
-        await complete(prompt)
-    }
+  return (
+    <div className="container mx-auto p-4 space-y-8 py-4 md:py-6">
+      <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+        <CardHeader>
+          <CardTitle className="text-4xl font-bold">
+            Plan Your Malaysian Adventure
+          </CardTitle>
+          <CardDescription className="text-lg text-white/80">
+            Discover the wonders of Malaysia with our AI-powered travel planner
+          </CardDescription>
+        </CardHeader>
+      </Card>
 
-    const handlePreferenceChange = (key: string, value: string) => {
-        setPreferences(prev => ({ ...prev, [key]: value }))
-    }
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Compass className="mr-2" /> Plan Your Trip
+          </CardTitle>
+          <CardDescription>
+            Fill in your travel preferences to get started
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <FormField
+                  control={form.control}
+                  name="from"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>From</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <FaPlaneDeparture className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                          <Input
+                            className="pl-10"
+                            placeholder="Enter departure location"
+                            {...field}
+                          />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-    return (
-        <div className="container mx-auto p-4 space-y-8">
-            <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
-                <CardHeader>
-                    <CardTitle className="text-4xl font-bold">Plan Your Malaysian Adventure</CardTitle>
-                    <CardDescription className="text-lg text-white/80">Discover the wonders of Malaysia with our AI-powered travel planner</CardDescription>
-                </CardHeader>
-            </Card>
+                <FormField
+                  control={form.control}
+                  name="to"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>To</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <FaPlaneArrival className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                          <Input
+                            className="pl-10"
+                            placeholder="Enter destination"
+                            {...field}
+                          />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <div className="grid md:grid-cols-2 gap-8">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center"><Compass className="mr-2" /> Travel Preferences</CardTitle>
-                        <CardDescription>Customize your journey to match your style</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <form className="space-y-6">
-                            <div>
-                                <Label className="text-lg">Travel Style</Label>
-                                <RadioGroup
-                                    defaultValue={preferences.travelStyle}
-                                    onValueChange={(value) => handlePreferenceChange('travelStyle', value)}
-                                    className="flex space-x-4 mt-2"
-                                >
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="relaxed" id="relaxed" />
-                                        <Label htmlFor="relaxed">Relaxed</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="adventurous" id="adventurous" />
-                                        <Label htmlFor="adventurous">Adventurous</Label>
-                                    </div>
-                                </RadioGroup>
-                            </div>
-                            <div>
-                                <Label className="text-lg">Budget</Label>
-                                <RadioGroup
-                                    defaultValue={preferences.budget}
-                                    onValueChange={(value) => handlePreferenceChange('budget', value)}
-                                    className="flex space-x-4 mt-2"
-                                >
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="budget" id="budget" />
-                                        <Label htmlFor="budget">Budget</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="medium" id="medium" />
-                                        <Label htmlFor="medium">Medium</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="luxury" id="luxury" />
-                                        <Label htmlFor="luxury">Luxury</Label>
-                                    </div>
-                                </RadioGroup>
-                            </div>
-                            <div>
-                                <Label htmlFor="interests" className="text-lg">Interests</Label>
-                                <Textarea
-                                    id="interests"
-                                    value={preferences.interests}
-                                    onChange={(e) => handlePreferenceChange('interests', e.target.value)}
-                                    placeholder="e.g., history, food, nature (comma-separated)"
-                                    className="mt-2"
-                                />
-                            </div>
-                        </form>
-                    </CardContent>
-                </Card>
+                <FormField
+                  control={form.control}
+                  name="dateRange"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date Range</FormLabel>
+                      <FormControl>
+                        <DatePickerWithRange
+                          className="w-full"
+                          value={field.value}
+                          onChange={(newValue) => {
+                            if (newValue && newValue?.from && newValue?.to) {
+                              field.onChange(newValue);
+                            }
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center"><Search className="mr-2" /> Find Your Destination</CardTitle>
-                        <CardDescription>Explore the diverse locations Malaysia has to offer</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={handleSearch} className="space-y-4">
-                            <div>
-                                <Label htmlFor="destination" className="text-lg">Destination</Label>
-                                <Input
-                                    id="destination"
-                                    placeholder="Enter destination in Malaysia"
-                                    value={destination}
-                                    onChange={(e) => setDestination(e.target.value)}
-                                    className="mt-2"
-                                />
-                            </div>
-                            <Button type="submit" disabled={loading} className="w-full">
-                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plane className="mr-2 h-4 w-4" />}
-                                {loading ? 'Searching...' : 'Explore Destination'}
-                            </Button>
-                        </form>
-                    </CardContent>
-                </Card>
-            </div>
+              <FormField
+                control={form.control}
+                name="budget"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Budget</FormLabel>
+                    <div className="grid grid-cols-3 gap-4">
+                      <OptionCard
+                        icon={FaWallet}
+                        label="Budget"
+                        isSelected={field.value === "Budget"}
+                        onClick={() => field.onChange("Budget")}
+                      />
+                      <OptionCard
+                        icon={FaDollarSign}
+                        label="Moderate"
+                        isSelected={field.value === "Moderate"}
+                        onClick={() => field.onChange("Moderate")}
+                      />
+                      <OptionCard
+                        icon={FaGem}
+                        label="Luxury"
+                        isSelected={field.value === "Luxury"}
+                        onClick={() => field.onChange("Luxury")}
+                      />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            {searchResults.length > 0 && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center"><MapPin className="mr-2" /> Discover {searchResults[0].name}</CardTitle>
-                        <CardDescription>Uncover the beauty and excitement of your chosen destination</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Tabs defaultValue="overview" className="w-full">
-                            <TabsList className="grid w-full grid-cols-3">
-                                <TabsTrigger value="overview">Overview</TabsTrigger>
-                                <TabsTrigger value="attractions">Attractions</TabsTrigger>
-                                <TabsTrigger value="tips">Travel Tips</TabsTrigger>
-                            </TabsList>
-                            <TabsContent value="overview">
-                                <div className="grid md:grid-cols-2 gap-4 mt-4">
-                                    <Image src={searchResults[0].image} alt={searchResults[0].name} width={500} height={256} className="w-full h-64 object-cover rounded-lg" />
-                                </div>
-                                <div className="space-y-4">
-                                    <p>{searchResults[0].description}</p>
-                                    <div className="flex items-center">
-                                        <Calendar className="mr-2" />
-                                        <span>Best time to visit: {searchResults[0].bestTimeToVisit}</span>
-                                    </div>
-                                    <div className="flex items-center">
-                                        <DollarSign className="mr-2" />
-                                        <span>Estimated budget: {searchResults[0].estimatedBudget}</span>
-                                    </div>
-                                </div>
-                            </TabsContent>
-                            <TabsContent value="attractions">
-                                <ScrollArea className="h-[300px] mt-4">
-                                    <ul className="space-y-4">
-                                        {searchResults[0].attractions.map((attraction, index) => (
-                                            <li key={index} className="flex items-start">
-                                                <Badge variant="outline" className="mr-2">{index + 1}</Badge>
-                                                <span>{attraction}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </ScrollArea>
-                            </TabsContent>
-                            <TabsContent value="tips">
-                                {completion ? (
-                                    <div className="mt-4 space-y-4">
-                                        <p>{completion}</p>
-                                        <Button onClick={() => generateTip(searchResults[0].name)} disabled={isTipLoading}>
-                                            {isTipLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                            {isTipLoading ? 'Generating...' : 'Get Another Tip'}
-                                        </Button>
-                                    </div>
-                                ) : (
-                                    <div className="mt-4">
-                                        <Button onClick={() => generateTip(searchResults[0].name)} disabled={isTipLoading}>
-                                            {isTipLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                            {isTipLoading ? 'Generating...' : 'Get AI Travel Tip'}
-                                        </Button>
-                                    </div>
-                                )}
-                            </TabsContent>
-                        </Tabs>
-                    </CardContent>
-                </Card>
-            )
-            }
-        </div >
-    )
+              <FormField
+                control={form.control}
+                name="travelingWith"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Traveling with</FormLabel>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <OptionCard
+                        icon={FaUser}
+                        label="Solo"
+                        isSelected={field.value === "Solo"}
+                        onClick={() => field.onChange("Solo")}
+                      />
+                      <OptionCard
+                        icon={TbFriends}
+                        label="Couple"
+                        isSelected={field.value === "Couple"}
+                        onClick={() => field.onChange("Couple")}
+                      />
+                      <OptionCard
+                        icon={MdFamilyRestroom}
+                        label="Family"
+                        isSelected={field.value === "Family"}
+                        onClick={() => field.onChange("Family")}
+                      />
+                      <OptionCard
+                        icon={FaUsers}
+                        label="Friends"
+                        isSelected={field.value === "Friends"}
+                        onClick={() => field.onChange("Friends")}
+                      />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="activities"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Activities interested</FormLabel>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <OptionCard
+                        icon={FaCamera}
+                        label="Sight seeing"
+                        isSelected={field.value.includes("Sight seeing")}
+                        onClick={() => {
+                          const updatedValue = field.value.includes(
+                            "Sight seeing"
+                          )
+                            ? field.value.filter((v) => v !== "Sight seeing")
+                            : [...field.value, "Sight seeing"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                      <OptionCard
+                        icon={FaMountain}
+                        label="Adventure"
+                        isSelected={field.value.includes("Adventure")}
+                        onClick={() => {
+                          const updatedValue = field.value.includes("Adventure")
+                            ? field.value.filter((v) => v !== "Adventure")
+                            : [...field.value, "Adventure"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                      <OptionCard
+                        icon={FaTheaterMasks}
+                        label="Cultural experiences"
+                        isSelected={field.value.includes(
+                          "Cultural experiences"
+                        )}
+                        onClick={() => {
+                          const updatedValue = field.value.includes(
+                            "Cultural experiences"
+                          )
+                            ? field.value.filter(
+                                (v) => v !== "Cultural experiences"
+                              )
+                            : [...field.value, "Cultural experiences"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                      <OptionCard
+                        icon={FaGlassCheers}
+                        label="Nightlife"
+                        isSelected={field.value.includes("Nightlife")}
+                        onClick={() => {
+                          const updatedValue = field.value.includes("Nightlife")
+                            ? field.value.filter((v) => v !== "Nightlife")
+                            : [...field.value, "Nightlife"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="foodPreferences"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Food preferences</FormLabel>
+                    <div className="grid grid-cols-3 gap-4">
+                      <OptionCard
+                        icon={FaUtensilSpoon}
+                        label="Local cuisine"
+                        isSelected={field.value.includes("Local cuisine")}
+                        onClick={() => {
+                          const updatedValue = field.value.includes(
+                            "Local cuisine"
+                          )
+                            ? field.value.filter((v) => v !== "Local cuisine")
+                            : [...field.value, "Local cuisine"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                      <OptionCard
+                        icon={FaCarrot}
+                        label="Vegan"
+                        isSelected={field.value.includes("Vegan")}
+                        onClick={() => {
+                          const updatedValue = field.value.includes("Vegan")
+                            ? field.value.filter((v) => v !== "Vegan")
+                            : [...field.value, "Vegan"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                      <OptionCard
+                        icon={FaBacon}
+                        label="Keto"
+                        isSelected={field.value.includes("Keto")}
+                        onClick={() => {
+                          const updatedValue = field.value.includes("Keto")
+                            ? field.value.filter((v) => v !== "Keto")
+                            : [...field.value, "Keto"];
+                          field.onChange(updatedValue);
+                        }}
+                      />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="interests"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Interests</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Enter your interests (e.g., history, food, nature)"
+                        className="resize-none"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="mustSeeDestinations"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Must-See Destinations</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Enter must-see destinations (e.g., Petronas Towers, Batu Caves)"
+                        className="resize-none"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-center">
+                <RainbowButton type="submit" disabled={isLoading}>
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    "Plan My Trip"
+                  )}
+                </RainbowButton>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={isLoading}
+        onOpenChange={(open) => {
+          if (isLoading) return;
+          setIsLoading(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Planning your epic adventure! 🚀</DialogTitle>
+            <DialogDescription>
+              Hang tight while we curate the perfect trip for you!
+            </DialogDescription>
+          </DialogHeader>
+          <TripPlanningLoadingList />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }

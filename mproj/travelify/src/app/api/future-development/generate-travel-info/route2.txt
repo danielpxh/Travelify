@@ -1,0 +1,106 @@
+import { NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { rateLimit } from "@/lib/rate-limit";
+
+const limiter = rateLimit({
+  interval: 60 * 1000, // 1 minute
+  uniqueTokenPerInterval: 500, // Max 500 users per second
+});
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+
+export async function POST(request: Request) {
+  try {
+    // Apply rate limiting
+    await limiter.check(5, "GEMINI_API_RATE_LIMIT");
+
+    const { preferences } = await request.json();
+    const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+
+    // Add explicit instructions for JSON formatting
+    const promptWithFormat = `${preferences}\n\nIMPORTANT: Respond with only valid JSON data, without any markdown formatting or explanatory text.`;
+
+    const result = await model.generateContent(promptWithFormat);
+    const text = await result.response.text();
+
+    // Clean the response text
+    const cleanJson = text
+      .replace(/```json\n?|\n?```/g, "") // Remove markdown code blocks
+      .replace(/^[\s\n]*|\s*$/g, "") // Remove leading/trailing whitespace
+      .replace(/\\n/g, " ") // Replace literal \n with space
+      .replace(/\n/g, " ") // Replace actual newlines with space
+      .trim();
+
+    // Attempt to parse JSON
+    let data;
+    try {
+      data = JSON.parse(cleanJson);
+    } catch (parseError) {
+      console.error("Failed to parse AI response as JSON:", parseError);
+      console.log("Raw response:", text);
+      console.log("Cleaned response:", cleanJson);
+
+      // Attempt to extract JSON from the response if it contains other text
+      const jsonMatch = cleanJson.match(/\[.*\]|\{.*\}/s);
+      if (jsonMatch) {
+        try {
+          data = JSON.parse(jsonMatch[0]);
+        } catch {
+          throw new Error("Could not extract valid JSON from response");
+        }
+      } else {
+        throw new Error("Could not extract valid JSON from response");
+      }
+    }
+
+    // Validate the expected data structure
+    if (Array.isArray(data)) {
+      if (data.length === 0) {
+        return NextResponse.json(
+          { error: "No recommendations generated. Please try again." },
+          { status: 500 }
+        );
+      }
+      
+      // Basic validation of required fields
+      const isValidData = data.every(item => 
+        item.name && 
+        item.description && 
+        Array.isArray(item.activities) && 
+        item.bestTimeToVisit && 
+        item.estimatedBudget
+      );
+
+      if (!isValidData) {
+        throw new Error("Generated data is missing required fields");
+      }
+    } else {
+      throw new Error("Expected array of recommendations");
+    }
+
+    return NextResponse.json(data);
+  } catch (error: any) {
+    console.error("Error generating travel info:", error.message);
+
+    // Handle rate limiting error specifically
+    if (error.message.includes("Too many requests")) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429 }
+      );
+    }
+
+    // Handle specific JSON parsing errors
+    if (error.message.includes("Could not extract valid JSON")) {
+      return NextResponse.json(
+        { error: "Unable to generate proper recommendations. Please try again with different preferences." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "An error occurred while generating travel information." },
+      { status: 500 }
+    );
+  }
+}

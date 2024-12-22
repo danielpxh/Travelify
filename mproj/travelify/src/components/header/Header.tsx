@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from 'react'
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -18,13 +17,19 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import React from 'react'
+import React, { useEffect, useState } from "react";
+import { isUserAuthenticated } from "@/lib/auth";
 
 const navItems = [
     { href: '/', label: 'Home' },
-    { href: '/aboutus', label: 'About Us' },
-    { href: '/contactus', label: 'Contact Us' },
+    { href: '/aboutus', label: 'About' },
+    { href: '/contactus', label: 'Contact' },
     { href: '/donate', label: 'Donate' },
+]
+
+const authNavItems = [
+    { href: '/plan', label: 'Planner' },
+    { href: '/trips', label: 'Trips' },
 ]
 
 export default function NavigationBar() {
@@ -98,6 +103,15 @@ export default function NavigationBar() {
                             {item.label}
                         </Link>
                     ))}
+                    {user && authNavItems.map((item) => (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className="text-sm font-medium hover:text-primary"
+                        >
+                            {item.label}
+                        </Link>
+                    ))}
                     <Button
                         variant="ghost"
                         size="icon"
@@ -159,6 +173,16 @@ export default function NavigationBar() {
                     <SheetContent side="right">
                         <nav className="flex flex-col space-y-4">
                             {navItems.map((item) => (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    className="text-sm font-medium hover:text-primary"
+                                    onClick={() => setIsOpen(false)}
+                                >
+                                    {item.label}
+                                </Link>
+                            ))}
+                            {user && authNavItems.map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}

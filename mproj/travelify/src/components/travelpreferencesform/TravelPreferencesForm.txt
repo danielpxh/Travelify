@@ -1,0 +1,36 @@
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+interface TravelPreferencesFormProps {
+    onSubmit: (preferences: string) => void;
+}
+
+export default function TravelPreferencesForm({
+    onSubmit,
+}: TravelPreferencesFormProps) {
+    const [preferences, setPreferences] = useState("");
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSubmit(preferences);
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <Label htmlFor="preferences">Travel Preferences</Label>
+                <Textarea
+                    id="preferences"
+                    placeholder="E.g., beach, culture, adventure, budget-friendly, family-friendly"
+                    value={preferences}
+                    onChange={(e) => setPreferences(e.target.value)}
+                    className="mt-1"
+                />
+            </div>
+            <Button type="submit">Generate Destinations</Button>
+        </form>
+    );
+}

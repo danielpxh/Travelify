@@ -1,0 +1,679 @@
+"use client"
+
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import { differenceInDays } from "date-fns"
+import { Loader2, Compass, Search, Plane, Edit, Check } from 'lucide-react'
+import { FaPlaneDeparture, FaPlaneArrival, FaWallet, FaDollarSign, FaGem, FaUser, FaUsers, FaCamera, FaMountain, FaTheaterMasks, FaGlassCheers, FaUtensilSpoon, FaCarrot, FaBacon } from "react-icons/fa"
+import { MdFamilyRestroom } from "react-icons/md"
+import { TbFriends } from "react-icons/tb"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+// import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { OptionCard } from "@/components/OptionCard"
+import { RainbowButton } from "@/components/ui/rainbow-button"
+import { TripPlanningLoadingList } from "@/components/TripPlanningLoadingList"
+import { toast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
+
+const formSchema = z.object({
+  from: z.string().min(2, { message: "From location is required" }),
+  to: z.string().min(2, { message: "To location is required" }),
+  dateRange: z.object({
+    from: z.date(),
+    to: z.date(),
+  }).refine(data => {
+    if (!data?.from || !data?.to) return false
+    const days = differenceInDays(data.to, data.from)
+    return days >= 1 && days <= 10
+  }, {
+    message: "Trip duration must be between 1 and 10 days",
+  }),
+  budget: z.enum(["Budget", "Moderate", "Luxury"]),
+  travelingWith: z.enum(["Solo", "Couple", "Family", "Friends"]),
+  activities: z.array(z.enum(["Sight seeing", "Adventure", "Cultural experiences", "Nightlife"] as const)).min(1, { message: "Select at least one activity" }),
+  foodPreferences: z.array(z.enum(["Local cuisine", "Vegan", "Keto"] as const)).min(1, { message: "Select at least one food preference" }),
+  interests: z.string().optional(),
+  mustSeeDestinations: z.string().optional(),
+})
+
+export default function Plan() {
+  const [isLoading, setIsLoading] = useState(false)
+  const [currentStep, setCurrentStep] = useState(1)
+  interface Destination {
+    name: string;
+    description: string;
+    bestTimeToVisit: string;
+    estimatedBudget: string;
+    activities: string[];
+  }
+  
+  const [destinations, setDestinations] = useState<Destination[]>([])
+  const [itinerary, setItinerary] = useState<{ day: number; activities: string[] }[]>([])
+  const router = useRouter()
+
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      from: "",
+      to: "",
+      dateRange: {
+        from: new Date(),
+        to: new Date(new Date().setDate(new Date().getDate() + 7)),
+      },
+      budget: "Moderate",
+      travelingWith: "Solo",
+      activities: [] as ("Sight seeing" | "Adventure" | "Cultural experiences" | "Nightlife")[],
+      foodPreferences: [] as ("Local cuisine" | "Vegan" | "Keto")[],
+      interests: "",
+      mustSeeDestinations: "",
+    },
+  })
+
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/generate-trip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      })
+
+      if (!response.ok) throw new Error("Failed to generate trip")
+
+      const data = await response.json()
+      if (data.success) {
+        setDestinations(data.destinations || [])
+        setCurrentStep(2)
+      } else {
+        toast({
+          title: "Error generating itinerary",
+          description: data.error,
+        })
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
+      toast({
+        title: "Error generating itinerary",
+        description: errorMessage,
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const generateItinerary = async () => {
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/generate-itinerary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ destinations, preferences: form.getValues() }),
+      })
+
+      if (!response.ok) throw new Error("Failed to generate itinerary")
+
+      const data = await response.json()
+      if (data.success) {
+        setItinerary(data.itinerary || [])
+        setCurrentStep(3)
+      } else {
+        toast({
+          title: "Error generating itinerary",
+          description: data.error,
+        })
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
+      toast({
+        title: "Error generating itinerary",
+        description: errorMessage,
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const updateItineraryDay = (dayIndex: number, activities: string[]) => {
+    setItinerary((prev) =>
+      prev.map((day, index) =>
+        index === dayIndex ? { ...day, activities } : day
+      )
+    )
+  }
+
+  const renderStep = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Compass className="mr-2" /> Plan Your Trip
+              </CardTitle>
+              <CardDescription>
+                Fill in your travel preferences to get started
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit as any)} className="space-y-8">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="from"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>From</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <FaPlaneDeparture className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                              <Input className="pl-10" placeholder="Enter departure location" {...field} />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="to"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>To</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <FaPlaneArrival className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                              <Input className="pl-10" placeholder="Enter destination" {...field} />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="dateRange"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date Range</FormLabel>
+                          <FormControl>
+                            <DatePickerWithRange
+                              className="w-full"
+                              value={field.value}
+                              onChange={(newValue) => {
+                                if (newValue && newValue?.from && newValue?.to) {
+                                  field.onChange(newValue)
+                                }
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name="budget"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Budget</FormLabel>
+                        <div className="grid grid-cols-3 gap-4">
+                          <OptionCard
+                            icon={FaWallet}
+                            label="Budget"
+                            isSelected={field.value === "Budget"}
+                            onClick={() => field.onChange("Budget")}
+                          />
+                          <OptionCard
+                            icon={FaDollarSign}
+                            label="Moderate"
+                            isSelected={field.value === "Moderate"}
+                            onClick={() => field.onChange("Moderate")}
+                          />
+                          <OptionCard
+                            icon={FaGem}
+                            label="Luxury"
+                            isSelected={field.value === "Luxury"}
+                            onClick={() => field.onChange("Luxury")}
+                          />
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="travelingWith"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Traveling with</FormLabel>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          <OptionCard
+                            icon={FaUser}
+                            label="Solo"
+                            isSelected={field.value === "Solo"}
+                            onClick={() => field.onChange("Solo")}
+                          />
+                          <OptionCard
+                            icon={TbFriends}
+                            label="Couple"
+                            isSelected={field.value === "Couple"}
+                            onClick={() => field.onChange("Couple")}
+                          />
+                          <OptionCard
+                            icon={MdFamilyRestroom}
+                            label="Family"
+                            isSelected={field.value === "Family"}
+                            onClick={() => field.onChange("Family")}
+                          />
+                          <OptionCard
+                            icon={FaUsers}
+                            label="Friends"
+                            isSelected={field.value === "Friends"}
+                            onClick={() => field.onChange("Friends")}
+                          />
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="activities"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Activities interested</FormLabel>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                          <OptionCard
+                            icon={FaCamera}
+                            label="Sight seeing"
+                            isSelected={field.value.includes("Sight seeing")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Sight seeing")
+                                ? field.value.filter(v => v !== "Sight seeing")
+                                : [...field.value, "Sight seeing"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                          <OptionCard
+                            icon={FaMountain}
+                            label="Adventure"
+                            isSelected={field.value.includes("Adventure")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Adventure")
+                                ? field.value.filter(v => v !== "Adventure")
+                                : [...field.value, "Adventure"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                          <OptionCard
+                            icon={FaTheaterMasks}
+                            label="Cultural experiences"
+                            isSelected={field.value.includes("Cultural experiences")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Cultural experiences")
+                                ? field.value.filter(v => v !== "Cultural experiences")
+                                : [...field.value, "Cultural experiences"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                          <OptionCard
+                            icon={FaGlassCheers}
+                            label="Nightlife"
+                            isSelected={field.value.includes("Nightlife")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Nightlife")
+                                ? field.value.filter(v => v !== "Nightlife")
+                                : [...field.value, "Nightlife"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="foodPreferences"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Food preferences</FormLabel>
+                        <div className="grid grid-cols-3 gap-4">
+                          <OptionCard
+                            icon={FaUtensilSpoon}
+                            label="Local cuisine"
+                            isSelected={field.value.includes("Local cuisine")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Local cuisine")
+                                ? field.value.filter(v => v !== "Local cuisine")
+                                : [...field.value, "Local cuisine"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                          <OptionCard
+                            icon={FaCarrot}
+                            label="Vegan"
+                            isSelected={field.value.includes("Vegan")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Vegan")
+                                ? field.value.filter(v => v !== "Vegan")
+                                : [...field.value, "Vegan"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                          <OptionCard
+                            icon={FaBacon}
+                            label="Keto"
+                            isSelected={field.value.includes("Keto")}
+                            onClick={() => {
+                              const updatedValue = field.value.includes("Keto")
+                                ? field.value.filter(v => v !== "Keto")
+                                : [...field.value, "Keto"]
+                              field.onChange(updatedValue)
+                            }}
+                          />
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="interests"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Interests</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter your interests (e.g., history, food, nature)"
+                            className="resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="mustSeeDestinations"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Must-See Destinations</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter must-see destinations (e.g., Petronas Towers, Batu Caves)"
+                            className="resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="flex justify-center">
+                    <RainbowButton type="submit" disabled={isLoading}>
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        "Plan My Trip"
+                      )}
+                    </RainbowButton>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        )
+
+      case 2:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Search className="mr-2" /> Recommended Destinations
+              </CardTitle>
+              <CardDescription>
+                Explore our AI-generated recommendations for your trip
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="overview" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="overview">Overview</TabsTrigger>
+                  <TabsTrigger value="activities">Activities</TabsTrigger>
+                </TabsList>
+                <TabsContent value="overview">
+                  <ScrollArea className="h-[400px] mt-4">
+                    {destinations.map((destination, index) => (
+                      <div key={index} className="mb-6 p-4 border rounded-lg">
+                        <h3 className="text-xl font-semibold mb-2">
+                          {destination.name}
+                        </h3>
+                        <p className="text-gray-600 mb-4">
+                          {destination.description}
+                        </p>
+                        <div className="space-y-2">
+                          <p>
+                            <strong>Best Time to Visit:</strong>{" "}
+                            {destination.bestTimeToVisit}
+                          </p>
+                          <p>
+                            <strong>Estimated Budget:</strong>{" "}
+                            {destination.estimatedBudget}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </ScrollArea>
+                </TabsContent>
+                <TabsContent value="activities">
+                  <ScrollArea className="h-[400px] mt-4">
+                    {destinations.map((destination, index) => (
+                      <div key={index} className="mb-6 p-4 border rounded-lg">
+                        <h3 className="text-xl font-semibold mb-2">
+                          {destination.name}
+                        </h3>
+                        <ul className="list-disc list-inside space-y-2">
+                          {destination.activities.map((activity, actIndex) => (
+                            <li key={actIndex}>{activity}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </ScrollArea>
+                </TabsContent>
+              </Tabs>
+              <Button
+                onClick={generateItinerary}
+                disabled={isLoading}
+                className="w-full mt-4"
+              >
+                {isLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : null}
+                {isLoading ? "Generating Itinerary..." : "Generate AI Itinerary"}
+              </Button>
+            </CardContent>
+          </Card>
+        )
+
+      case 3:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Edit className="mr-2" /> Customize Your Itinerary
+              </CardTitle>
+              <CardDescription>
+                Fine-tune your plan with our easy-to-use interface
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {itinerary.map((day: { day: number; activities: string[] }, index: number) => (
+                <div key={index} className="mb-4">
+                  <h3 className="text-lg font-semibold mb-2">Day {day.day}</h3>
+                  <ul className="space-y-2">
+                    {day.activities.map((activity: string, actIndex: number) => (
+                      <li key={actIndex} className="flex items-center">
+                        <Input
+                          value={activity}
+                          onChange={(e) => {
+                            const newActivities = [...day.activities]
+                            newActivities[actIndex] = e.target.value
+                            updateItineraryDay(index, newActivities)
+                          }}
+                          className="flex-grow mr-2"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => {
+                            const newActivities = day.activities.filter(
+                              (_, i) => i !== actIndex
+                            )
+                            updateItineraryDay(index, newActivities)
+                          }}
+                        >
+                          <Loader2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const newActivities = [...day.activities, ""]
+                      updateItineraryDay(index, newActivities)
+                    }}
+                    className="mt-2"
+                  >
+                    Add Activity
+                  </Button>
+                </div>
+              ))}
+              <Button onClick={() => setCurrentStep(4)} className="w-full mt-4">
+                Finalize Itinerary
+              </Button>
+            </CardContent>
+          </Card>
+        )
+
+      case 4:
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Check className="mr-2" /> Your Journey is Ready!
+              </CardTitle>
+              <CardDescription>
+                Your personalized Malaysia travel plan is complete
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p>
+                  Your personalized itinerary for {form.getValues().to} is
+                  ready! Here&apos;s a summary of your trip:
+                </p>
+                <ul className="list-disc list-inside">
+                  <li>Duration: {differenceInDays(form.getValues().dateRange.to, form.getValues().dateRange.from)} days</li>
+                  <li>Travel Style: {form.getValues().travelingWith}</li>
+                  <li>Budget: {form.getValues().budget}</li>
+                </ul>
+                <p>
+                  You can now download or print your itinerary for your upcoming
+                  adventure!
+                </p>
+                <Button className="w-full">Download Itinerary</Button>
+              </div>
+            </CardContent>
+          </Card>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  return (
+    <div className="container mx-auto p-4 space-y-8">
+      <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+        <CardHeader>
+          <CardTitle className="text-4xl font-bold">
+            Plan Your Malaysian Adventure
+          </CardTitle>
+          <CardDescription className="text-lg text-white/80">
+            Discover the wonders of Malaysia with our AI-powered travel planner
+          </CardDescription>
+        </CardHeader>
+      </Card>
+
+      {renderStep()}
+
+      {currentStep < 4 && (
+        <div className="flex justify-between">
+          <Button
+            onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))}
+            disabled={currentStep === 1}
+          >
+            Previous
+          </Button>
+          <Button
+            onClick={() => setCurrentStep((prev) => Math.min(4, prev + 1))}
+            disabled={
+              currentStep === 4 ||
+              (currentStep === 1 && destinations.length === 0) ||
+              (currentStep === 2 && !destinations.length)
+            }
+          >
+            Next
+          </Button>
+        </div>
+      )}
+
+      <Dialog 
+        open={isLoading} 
+        onOpenChange={(open) => {
+          if (isLoading) return
+          setIsLoading(open)
+        }}
+      >
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Planning your epic adventure! 🚀</DialogTitle>
+            <DialogDescription>
+              Hang tight while we curate the perfect trip for you!
+            </DialogDescription>
+          </DialogHeader>
+          <TripPlanningLoadingList />
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

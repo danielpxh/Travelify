@@ -11,7 +11,7 @@ export default function SignUp() {
         <>
             <NavigationBar />
             <SignUpPage />
-            <Footer />
+            <Footer isLoggedIn={false} />
         </>
     )
 }

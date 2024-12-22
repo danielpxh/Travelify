@@ -1,10 +1,45 @@
+"use client"
+
 import Link from 'next/link'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ArrowRight, Globe, Map, Star, Users, Zap } from "lucide-react"
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { isUserAuthenticated } from "@/lib/auth";
+import { User } from "@supabase/supabase-js";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
 export default function Hero() {
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [user, setUser] = useState<User | null>(null)
+    const supabase = createClientComponentClient()
+
+    useEffect(() => {
+        async function checkAuth() {
+            const authenticated = await isUserAuthenticated();
+            setIsLoggedIn(authenticated);
+        }
+        checkAuth();
+
+        const getUser = async () => {
+            const {
+                data: { user },
+            } = await supabase.auth.getUser();
+            setUser(user);
+        };
+        getUser();
+
+        const { data: authListener } = supabase.auth.onAuthStateChange(
+            (_event, session) => {
+                setIsLoggedIn(!!session?.user);
+            }
+        );
+
+        return () => {
+            authListener.subscription.unsubscribe();
+        };
+    }, [supabase]);
+
     return (
         <>
             {/* Hero Section */}
@@ -16,9 +51,15 @@ export default function Hero() {
                     <p className="text-xl text-white mb-8 max-w-2xl mx-auto">
                         Travelify is your AI-powered travel assistant, helping you create unforgettable journeys with personalized recommendations and smart planning.
                     </p>
-                    <Button asChild size="lg" variant="secondary">
-                        <Link href="/plan">Start Planning</Link>
-                    </Button>
+                    {isLoggedIn ? (
+                        <Button asChild size="lg" variant="secondary">
+                            <Link href="/plan">Start Planning</Link>
+                        </Button>
+                    ) : (
+                        <Button asChild size="lg" variant="secondary">
+                            <Link href="/login">Start Planning</Link>
+                        </Button>
+                    )}
                 </div>
             </section>
 
@@ -91,9 +132,15 @@ export default function Hero() {
                     <p className="text-xl mb-8 max-w-2xl mx-auto">
                         Join thousands of happy travelers who have discovered the ease of planning with Travelify.
                     </p>
-                    <Button asChild size="lg" variant="secondary">
-                        <Link href="/signup">Sign Up for Free <ArrowRight className="ml-2 h-4 w-4" /></Link>
-                    </Button>
+                    {isLoggedIn ? (
+                        <Button asChild size="lg" variant="secondary">
+                            <Link href="/plan">Plan Your Travel Now <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                        </Button>
+                    ) : (
+                        <Button asChild size="lg" variant="secondary">
+                            <Link href="/signup">Plan Your Travel Now <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                        </Button>
+                    )}
                 </div>
             </section>
         </>
