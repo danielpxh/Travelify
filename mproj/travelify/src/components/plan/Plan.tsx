@@ -53,10 +53,93 @@ import { RainbowButton } from "@/components/ui/rainbow-button";
 import { TripPlanningLoadingList } from "@/components/TripPlanningLoadingList";
 import { toast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { ClipLoader } from "react-spinners";
 
+// Comprehensive list of Malaysian locations
+const malaysianLocations = {
+  states: [
+    "Johor",
+    "Kedah",
+    "Kelantan",
+    "Melaka",
+    "Negeri Sembilan",
+    "Pahang",
+    "Perak",
+    "Perlis",
+    "Penang",
+    "Sabah",
+    "Sarawak",
+    "Selangor",
+    "Terengganu",
+  ],
+  federalTerritories: ["Kuala Lumpur", "Putrajaya", "Labuan"],
+  majorCities: [
+    "Alor Setar",
+    "George Town",
+    "Ipoh",
+    "Iskandar Puteri",
+    "Johor Bahru",
+    "Kota Bharu",
+    "Kota Kinabalu",
+    "Kuching",
+    "Malacca City",
+    "Miri",
+    "Petaling Jaya",
+    "Shah Alam",
+    "Subang Jaya",
+  ],
+  touristDestinations: [
+    "Batu Caves",
+    "Cameron Highlands",
+    "Genting Highlands",
+    "Kinabalu Park",
+    "Langkawi",
+    "Mulu Caves",
+    "Pangkor Island",
+    "Perhentian Islands",
+    "Petronas Towers",
+    "Redang Island",
+    "Sepang",
+    "Taman Negara",
+    "Tioman Island",
+  ],
+};
+
+// Helper function to check if a location is Malaysia-related
+const isMalaysianLocation = (location: string): boolean => {
+  const searchTerm = location.toLowerCase().trim();
+
+  // Check if the location contains "Malaysia" directly
+  if (searchTerm.includes("malaysia")) return true;
+
+  // Check against all location categories
+  return Object.values(malaysianLocations).some((category) =>
+    category.some(
+      (place) =>
+        searchTerm.includes(place.toLowerCase()) ||
+        place.toLowerCase().includes(searchTerm)
+    )
+  );
+};
+
+// Custom error messages
+const locationErrorMessage =
+  "Please enter a valid Malaysian location. Some examples include: Kuala Lumpur, Penang, Langkawi, or any Malaysian state/city.";
+
+// Enhanced form schema with custom validation
 const formSchema = z.object({
-  from: z.string().min(2, { message: "From location is required" }),
-  to: z.string().min(2, { message: "To location is required" }),
+  from: z
+    .string()
+    .min(2, { message: "From location is required" })
+    .refine((val) => isMalaysianLocation(val), {
+      message: locationErrorMessage,
+    }),
+  to: z
+    .string()
+    .min(2, { message: "To location is required" })
+    .refine((val) => isMalaysianLocation(val), {
+      message: locationErrorMessage,
+    }),
   dateRange: z
     .object({
       from: z.date(),
@@ -88,6 +171,7 @@ const formSchema = z.object({
 
 export default function Plan() {
   const [isLoading, setIsLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -108,9 +192,45 @@ export default function Plan() {
     },
   });
 
+  // Function to get location suggestions
+  const getSuggestions = (input: string) => {
+    const searchTerm = input.toLowerCase();
+    const allLocations = [
+      ...malaysianLocations.states,
+      ...malaysianLocations.federalTerritories,
+      ...malaysianLocations.majorCities,
+      ...malaysianLocations.touristDestinations,
+    ];
+
+    return allLocations
+      .filter((location) => location.toLowerCase().includes(searchTerm))
+      .slice(0, 5); // Limit to 5 suggestions
+  };
+
+  // Handle input change for location fields
+  const handleLocationInput = (input: string, field: "from" | "to") => {
+    const newSuggestions = getSuggestions(input);
+    setSuggestions(newSuggestions);
+    form.setValue(field, input);
+  };
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
+
     try {
+      // Additional validation before submission
+      if (
+        !isMalaysianLocation(values.from) ||
+        !isMalaysianLocation(values.to)
+      ) {
+        toast({
+          title: "Invalid Location",
+          description: locationErrorMessage,
+        });
+        setIsLoading(false);
+        return;
+      }
+
       const response = await fetch("/api/generate-trip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -177,9 +297,18 @@ export default function Plan() {
                           <FaPlaneDeparture className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                           <Input
                             className="pl-10"
-                            placeholder="Enter departure location"
+                            placeholder="Enter Malaysian location"
                             {...field}
+                            onChange={(e) =>
+                              handleLocationInput(e.target.value, "from")
+                            }
+                            list="fromLocations"
                           />
+                          <datalist id="fromLocations">
+                            {suggestions.map((suggestion, index) => (
+                              <option key={index} value={suggestion} />
+                            ))}
+                          </datalist>
                         </div>
                       </FormControl>
                       <FormMessage />
@@ -198,9 +327,18 @@ export default function Plan() {
                           <FaPlaneArrival className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                           <Input
                             className="pl-10"
-                            placeholder="Enter destination"
+                            placeholder="Enter Malaysian destination"
                             {...field}
+                            onChange={(e) =>
+                              handleLocationInput(e.target.value, "to")
+                            }
+                            list="toLocations"
                           />
+                          <datalist id="toLocations">
+                            {suggestions.map((suggestion, index) => (
+                              <option key={index} value={suggestion} />
+                            ))}
+                          </datalist>
                         </div>
                       </FormControl>
                       <FormMessage />
