@@ -14,40 +14,63 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
 // Helper function to clean and parse JSON response
 const parseAIResponse = (text: string) => {
-  const cleanedText = text
-    .replace(/^```json\s*/g, "")
-    .replace(/\s*```$/g, "")
-    .trim();
+  // Log the raw response for debugging
+  console.log("Raw AI response:", text);
+  console.log("Response length:", text.length);
+
+  // Try to find JSON content within the response
+  let jsonContent = text;
+
+  // If the response contains markdown code blocks, extract the JSON
+  if (text.includes("```")) {
+    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (jsonMatch) {
+      jsonContent = jsonMatch[1].trim();
+    }
+  }
+
+  // Log the extracted JSON content
+  console.log("Extracted JSON content:", jsonContent);
 
   try {
-    return JSON.parse(cleanedText);
+    return JSON.parse(jsonContent);
   } catch (error) {
-    throw new Error(`Failed to parse AI response: ${error}`);
+    // Try to repair common JSON issues
+    let repairedJson = jsonContent;
+
+    // Remove any trailing commas before closing braces/brackets
+    repairedJson = repairedJson.replace(/,(\s*[}\]])/g, "$1");
+
+    // Try to complete any unclosed strings or objects
+    const openBraces = (repairedJson.match(/{/g) || []).length;
+    const closeBraces = (repairedJson.match(/}/g) || []).length;
+    const openBrackets = (repairedJson.match(/\[/g) || []).length;
+    const closeBrackets = (repairedJson.match(/\]/g) || []).length;
+
+    // Add missing closing braces/brackets
+    repairedJson += "}".repeat(Math.max(0, openBraces - closeBraces));
+    repairedJson += "]".repeat(Math.max(0, openBrackets - closeBrackets));
+
+    // Log the repaired JSON
+    console.log("Repaired JSON:", repairedJson);
+
+    try {
+      return JSON.parse(repairedJson);
+    } catch (innerError) {
+      throw new Error(
+        `Failed to parse AI response. Length: ${text.length}, Error: ${innerError}`
+      );
+    }
   }
 };
 
-// Helper function to validate itinerary structure
-const validateItinerary = (itinerary: any) => {
-  const requiredFields = [
-    "name",
-    "days",
-    "budget",
-    "fromPlace",
-    "toPlace",
-    "type",
-    "with",
-    "dailyPlans",
-  ];
-  const missingFields = requiredFields.filter((field) => !itinerary[field]);
-
-  if (missingFields.length > 0) {
-    throw new Error(
-      `Invalid itinerary structure. Missing fields: ${missingFields.join(", ")}`
-    );
-  }
-
-  return true;
-};
+// Helper function to create a basic daily plan structure
+const createBasicDailyPlan = (dayNumber: number) => ({
+  dayNumber,
+  places: [],
+  restaurants: [],
+  activities: [],
+});
 
 export async function POST(req: Request) {
   try {
@@ -67,125 +90,127 @@ export async function POST(req: Request) {
       new Date(dateRange.from)
     );
 
-    const prompt = `
-    You are a travel planning assistant that must respond with ONLY a raw JSON object.
-    DO NOT include any markdown formatting, code blocks, or additional text.
-    Generate a detailed ${tripDuration}-day travel itinerary for a trip to ${to}.
-    The trip is planned for ${travelingWith} with a ${budget} budget, interested in ${activities.join(
-      ", "
-    )} activities, and preferring ${foodPreferences.join(", ")} food.
+    // Break down the prompt into smaller chunks
+    const prompt = `Create a travel itinerary JSON for these parameters:
+- Days: ${tripDuration}
+- From: ${from}
+- To: ${to}
+- Budget: ${budget}
+- Travelers: ${travelingWith}
+- Activities: ${activities.join(", ")}
+- Food: ${foodPreferences.join(", ")}
 
-    Response must be a single JSON object with this exact structure:
+Respond ONLY with a JSON object. No markdown, no explanations.
+Keep descriptions under 100 characters.
+Include exactly one restaurant and one activity per day.
+Limit places to 2 per day.
+
+Structure:
+{
+  "name": "Trip from ${from} to ${to}",
+  "days": ${tripDuration},
+  "budget": <number 500-5000>,
+  "fromPlace": "${from}",
+  "toPlace": "${to}",
+  "with": "${travelingWith.toLowerCase()}",
+  "type": "${budget.toUpperCase()}",
+  "dailyPlans": [
     {
-      "name": "Trip from ${from} to ${to}",
-      "days": ${tripDuration},
-      "budget": <number>,
-      "fromPlace": "${from}",
-      "toPlace": "${to}",
-      "with": "${travelingWith.toLowerCase()}",
-      "type": "${budget.toUpperCase()}",
-      "dailyPlans": [
-        {
-          "dayNumber": <number>,
-          "places": [
-            {
-              "name": <string>,
-              "description": <string>,
-              "latitude": <number>,
-              "longitude": <number>
-            }
-          ],
-          "restaurants": [
-            {
-              "name": <string>,
-              "description": <string>,
-              "latitude": <number>,
-              "longitude": <number>
-            }
-          ],
-          "activities": [
-            {
-              "name": <string>,
-              "description": <string>,
-              "latitude": <number>,
-              "longitude": <number>
-            }
-          ]
-        }
-      ]
-    }`;
+      "dayNumber": <1-${tripDuration}>,
+      "places": [{"name": "", "description": "", "latitude": 0, "longitude": 0}],
+      "restaurants": [{"name": "", "description": "", "latitude": 0, "longitude": 0}],
+      "activities": [{"name": "", "description": "", "latitude": 0, "longitude": 0}]
+    }
+  ]
+}`;
 
-    const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+    const model = await genAI.getGenerativeModel({
+      model: "gemini-pro",
+      generationConfig: {
+        temperature: 0.7,
+        topK: 40,
+        topP: 0.95,
+        maxOutputTokens: 2048, // Reduced token limit
+        stopSequences: ["}]}", "```"], // Add stop sequences
+      },
+    });
+
     const result = await model.generateContent(prompt);
-    const text = result.response.text();
+    const text = await result.response.text();
 
-    // Parse and validate the response
-    console.log("AI Response:", text);
-    const parsedItinerary = parseAIResponse(text);
-    validateItinerary(parsedItinerary);
+    let parsedItinerary;
+    try {
+      parsedItinerary = parseAIResponse(text);
+    } catch (error) {
+      // If parsing fails, create a basic valid structure
+      console.warn("Failed to parse AI response, creating basic itinerary");
+      parsedItinerary = {
+        name: `Trip from ${from} to ${to}`,
+        days: tripDuration,
+        budget: 1000,
+        from_place: from,
+        to_place: to,
+        with: travelingWith.toLowerCase(),
+        type: budget.toUpperCase(),
+        dailyPlans: Array.from({ length: tripDuration }, (_, i) =>
+          createBasicDailyPlan(i + 1)
+        ),
+      };
+    }
 
-    // Generate a URL-friendly slug
+    // Generate slug
     const slug = `${from}-to-${to}-${Date.now()}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
 
-    // Start a Supabase transaction
-    const { data: tripData, error: tripError } = await supabase
-      .from("trip")
-      .insert({
-        name: parsedItinerary.name,
-        days: parsedItinerary.days,
-        budget: parsedItinerary.budget,
-        from_place: parsedItinerary.fromPlace,
-        to_place: parsedItinerary.toPlace,
-        type: parsedItinerary.type,
-        with: parsedItinerary.with,
-        slug,
-      })
-      .select()
-      .single();
-
-    if (tripError)
-      throw new Error(`Failed to create trip: ${tripError.message}`);
-
-    // Insert daily plans and their related data
-    for (const plan of parsedItinerary.dailyPlans) {
-      // Create daily plan
-      const { data: dailyPlanData, error: dailyPlanError } = await supabase
-        .from("dailyplan")
+    // Database operations
+    try {
+      const { data: tripData, error: tripError } = await supabase
+        .from("trip")
         .insert({
-          day_number: plan.dayNumber,
-          trip_id: tripData.id,
+          name: parsedItinerary.name,
+          days: parsedItinerary.days,
+          budget: parsedItinerary.budget,
+          from_place: parsedItinerary.fromPlace,
+          to_place: parsedItinerary.toPlace,
+          type: parsedItinerary.type,
+          with: parsedItinerary.with,
+          slug,
         })
         .select()
         .single();
 
-      if (dailyPlanError)
-        throw new Error(
-          `Failed to create daily plan: ${dailyPlanError.message}`
-        );
+      if (tripError) throw tripError;
 
-      // Insert places
-      if (plan.places?.length > 0) {
-        const { error: placesError } = await supabase.from("place").insert(
-          plan.places.map((place: any) => ({
-            name: place.name,
-            description: place.description,
-            latitude: place.latitude,
-            longitude: place.longitude,
-            dailyplan_id: dailyPlanData.id,
-          }))
-        );
-        if (placesError)
-          throw new Error(`Failed to create places: ${placesError.message}`);
-      }
+      // Process daily plans sequentially
+      for (const plan of parsedItinerary.dailyPlans) {
+        const { data: dailyPlanData, error: dailyPlanError } = await supabase
+          .from("dailyplan")
+          .insert({
+            day_number: plan.dayNumber,
+            trip_id: tripData.id,
+          })
+          .select()
+          .single();
 
-      // Insert restaurants
-      if (plan.restaurants?.length > 0) {
-        const { error: restaurantsError } = await supabase
-          .from("restaurant")
-          .insert(
+        if (dailyPlanError) throw dailyPlanError;
+
+        // Sequential processing to avoid race conditions
+        if (plan.places?.length) {
+          await supabase.from("place").insert(
+            plan.places.map((place: any) => ({
+              name: place.name,
+              description: place.description,
+              latitude: place.latitude,
+              longitude: place.longitude,
+              dailyplan_id: dailyPlanData.id,
+            }))
+          );
+        }
+
+        if (plan.restaurants?.length) {
+          await supabase.from("restaurant").insert(
             plan.restaurants.map((restaurant: any) => ({
               name: restaurant.name,
               description: restaurant.description,
@@ -194,17 +219,10 @@ export async function POST(req: Request) {
               dailyplan_id: dailyPlanData.id,
             }))
           );
-        if (restaurantsError)
-          throw new Error(
-            `Failed to create restaurants: ${restaurantsError.message}`
-          );
-      }
+        }
 
-      // Insert activities
-      if (plan.activities?.length > 0) {
-        const { error: activitiesError } = await supabase
-          .from("activity")
-          .insert(
+        if (plan.activities?.length) {
+          await supabase.from("activity").insert(
             plan.activities.map((activity: any) => ({
               name: activity.name,
               description: activity.description,
@@ -213,14 +231,13 @@ export async function POST(req: Request) {
               dailyplan_id: dailyPlanData.id,
             }))
           );
-        if (activitiesError)
-          throw new Error(
-            `Failed to create activities: ${activitiesError.message}`
-          );
+        }
       }
-    }
 
-    return NextResponse.json({ success: true, slug });
+      return NextResponse.json({ success: true, slug });
+    } catch (dbError: any) {
+      throw new Error(`Database operation failed: ${dbError.message}`);
+    }
   } catch (error: any) {
     console.error("Error generating trip:", error);
     return NextResponse.json(
