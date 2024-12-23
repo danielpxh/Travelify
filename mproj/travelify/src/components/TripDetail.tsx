@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FaPlaneDeparture, FaPlaneArrival, FaWallet, FaDollarSign, FaGem, FaUser, FaUsers, FaCamera, FaMountain, FaTheaterMasks, FaGlassCheers, FaUtensilSpoon, FaCarrot, FaBacon } from 'react-icons/fa';
 import { MdFamilyRestroom } from "react-icons/md";
 import { TbFriends } from "react-icons/tb";
-import PulsatingButton from "@/components/ui/pulsating-button";
+// import PulsatingButton from "@/components/ui/pulsating-button";
 import { QRCodeSVG } from 'qrcode.react';
 import { Timeline } from "antd";
 
@@ -111,8 +111,8 @@ interface Trip {
 }
 
 export function TripDetail({ trip }: { trip: Trip }) {
-  const [isCopied, setIsCopied] = useState(false);
-  const [selectedPoint, setSelectedPoint] = useState<Point | undefined>(undefined);
+  const [isCopied] = useState(false);
+  const [selectedPoint] = useState<Point | undefined>(undefined);
   const tripUrl = `https://travelify-ai.vercel.app/trip/${trip.slug}`;
 
   const getTravelingWithIcon = () => {
@@ -128,9 +128,9 @@ export function TripDetail({ trip }: { trip: Trip }) {
   };
 
 
-  const handleMapPointClick = (point: Point) => {
-    setSelectedPoint(point);
-  };
+  // const handleMapPointClick = (point: Point) => {
+  //   setSelectedPoint(point);
+  // };
 
   const getAllMapPoints = () => {
     return trip.dailyplan.flatMap((day: any) => [
