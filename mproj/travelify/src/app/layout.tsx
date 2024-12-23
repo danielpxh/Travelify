@@ -2,6 +2,7 @@
 
 import { Poppins } from "next/font/google"
 import "./globals.css"
+import { ConfigProvider } from "antd";
 import { ThemeProvider } from 'next-themes'
 
 const poppins = Poppins({
@@ -19,19 +20,28 @@ export default function RootLayout({
 
 
   return (
-    <html lang="en" className={`${poppins.variable} font-sans`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${poppins.variable} font-sans`}
+      suppressHydrationWarning
+    >
       <head>
         <title>Home | Travelify</title>
-        <meta name="description" content="Travelify is a simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand." />
+        <meta
+          name="description"
+          content="Travelify is a simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand."
+        />
       </head>
       <body className="flex flex-col min-h-screen bg-background text-foreground">
-        <ThemeProvider attribute="class"
+        <ThemeProvider
+          attribute="class"
           defaultTheme="system"
           enableSystem
-          disableTransitionOnChange>
-          {children}
+          disableTransitionOnChange
+        >
+          <ConfigProvider>{children}</ConfigProvider>
         </ThemeProvider>
       </body>
     </html>
-  )
+  );
 }

@@ -417,10 +417,10 @@ export default function Plan() {
                 name="interests"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Interests</FormLabel>
+                    <FormLabel>Other Interests</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Enter your interests (e.g., history, food, nature)"
+                        placeholder="*Optional* Enter your interests (e.g., history, food, nature)"
                         className="resize-none"
                         {...field}
                       />
@@ -438,7 +438,7 @@ export default function Plan() {
                     <FormLabel>Must-See Destinations</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Enter must-see destinations (e.g., Petronas Towers, Batu Caves)"
+                        placeholder="*Optional* Enter must-see destinations (e.g., Petronas Towers, Batu Caves)"
                         className="resize-none"
                         {...field}
                       />
