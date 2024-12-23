@@ -11,15 +11,15 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-// Add proper type definition for the page props
-type PageProps = {
-  params: {
-    slug: string;
-  };
-  searchParams: { [key: string]: string | string[] | undefined };
-};
+interface PageParams {
+  slug: string;
+}
 
-export default async function Trip({ params }: PageProps) {
+interface Props {
+  params: PageParams;
+}
+
+export default async function Trip({ params }: Props) {
   const isLoggedIn = await isUserAuthenticated();
   const { slug } = params;
 

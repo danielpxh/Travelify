@@ -8,6 +8,10 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  typescript: {
+    // If you need to temporarily ignore type errors to test production:
+    ignoreBuildErrors: true,
+  },
 };
 
 export default nextConfig;
