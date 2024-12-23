@@ -6,15 +6,14 @@ import Footer from "@/components/footer/Footer";
 import { createClient } from "@supabase/supabase-js";
 import { isUserAuthenticated } from "@/lib/auth";
 
-const isLoggedIn = await isUserAuthenticated();
-
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
 const Trip = async ({ params }: { params: { slug: string } }) => {
-  const { slug } = await params;
+  const isLoggedIn = await isUserAuthenticated();
+  const { slug } = params;
   const { data: trip, error } = await supabase
     .from("trip")
     .select(
