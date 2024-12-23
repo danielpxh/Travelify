@@ -68,11 +68,11 @@ export default function DashboardPage() {
                 </Card>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Your Trips</CardTitle>
+                        <CardTitle>My Trips</CardTitle>
                         <CardDescription>Upcoming and past trips</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <p>No trips planned yet.</p>
+                        <p>Check out our AI-powered travel trips for your next and past adventure!</p>
                         <Button className="mt-4" onClick={() => router.push('/plan')}>Plan a Trip</Button>
                     </CardContent>
                 </Card>
