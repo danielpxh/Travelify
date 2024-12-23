@@ -5,23 +5,13 @@ import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 import { createClient } from "@supabase/supabase-js";
 import { isUserAuthenticated } from "@/lib/auth";
-import { GetServerSideProps } from "next";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-
-interface Params {
-  slug: string;
-}
-
-interface Props {
-  params: Params;
-}
-
-const Trip: React.FC<Props> = async ({ params }) => {
+export default async function Trip({ params }: { params: { slug: string } }) {
   const isLoggedIn = await isUserAuthenticated();
   const { slug } = params;
   const { data: trip, error } = await supabase
@@ -56,6 +46,4 @@ const Trip: React.FC<Props> = async ({ params }) => {
       </main>
     </div>
   );
-};
-
-export default Trip;
+}
