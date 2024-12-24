@@ -24,7 +24,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 const getAIResponse = async (query: string) => {
-  const response = await fetch("/api/generate-tip", {
+  const response = await fetch("/api/generate-tips", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
