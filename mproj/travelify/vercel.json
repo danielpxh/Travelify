@@ -1,0 +1,37 @@
+{
+    "headers": [
+      {
+        "source": "/(.*)",
+        "headers": [
+          {
+            "key": "Report-To",
+            "value": "{\"group\":\"default\",\"max_age\":10886400,\"endpoints\":[{\"url\":\"https://travelify-ai.uriports.com/reports\"}],\"include_subdomains\":true}"
+          },
+          {
+            "key": "Reporting-Endpoints",
+            "value": "default=\"https://travelify-ai.uriports.com/reports\""
+          },
+          {
+            "key": "NEL",
+            "value": "{\"report_to\":\"default\",\"max_age\":2592000,\"include_subdomains\":true,\"failure_fraction\":0.05}"
+          },
+          {
+            "key": "Content-Security-Policy-Report-Only",
+            "value": "default-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'self'; report-uri https://travelify-ai.uriports.com/reports/report; report-to default"
+          },
+          {
+            "key": "Permissions-Policy-Report-Only",
+            "value": "microphone=();report-to=default, camera=(self);report-to=default, fullscreen=*;report-to=default, payment=self;report-to=default"
+          },
+          {
+            "key": "Cross-Origin-Embedder-Policy-Report-Only",
+            "value": "require-corp; report-to=\"default\""
+          },
+          {
+            "key": "Cross-Origin-Opener-Policy-Report-Only",
+            "value": "same-origin; report-to=\"default\""
+          }
+        ]
+      }
+    ]
+  }
