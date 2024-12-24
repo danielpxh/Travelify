@@ -1,6 +1,4 @@
-"use client";
-
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   Card,
   CardContent,
@@ -21,51 +19,48 @@ import {
   FaMapMarkedAlt,
   FaMoneyBillWave,
 } from "react-icons/fa";
-import { useToast } from "@/hooks/use-toast";
-
-const getAIResponse = async (query: string) => {
-  const response = await fetch("/api/generate-tips", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      prompt: `Generate a travel tip for the following query: ${query}`,
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to generate tip");
-  }
-
-  const data = await response.json();
-  return data.text;
-};
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import Image from "next/image";
 
 export default function TipsPage() {
   const [query, setQuery] = useState("");
   const [aiResponse, setAiResponse] = useState("");
+  const [responseImages, setResponseImages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) {
       setError("Please enter a query to generate a tip.");
-      toast({ title: "Error", description: "Please enter a query to generate a tip." });
       return;
     }
     setIsLoading(true);
     setError("");
     try {
-      const response = await getAIResponse(query);
-      setAiResponse(response);
+      const response = await fetch("/api/generate-tips", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prompt: query }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to generate tip");
+      }
+
+      setAiResponse(data.text);
+      setResponseImages(data.images || []);
     } catch (error) {
       console.error("Error getting AI response:", error);
-      setAiResponse(
-        "Sorry, there was an error generating the tip. Please try again."
-      );
+      if (error instanceof Error) {
+        setError(error.message);
+      } else {
+        setError("An unknown error occurred.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -109,30 +104,61 @@ export default function TipsPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 p-4 py-8 md:py-10 mb-10">
-      <h1 className="text-3xl font-bold text-center mb-6">Travel Tips</h1>
+    <div className="max-w-4xl mx-auto space-y-6 p-4 py-8 md:py-10">
+      <h1 className="text-3xl font-bold text-center mb-6">
+        Malaysian Travel Guide
+      </h1>
 
-      <Card>
+      <Card className="border-2">
         <CardHeader>
-          <CardTitle>Personalized AI Travel Tips</CardTitle>
+          <CardTitle>Personalized Malaysian Travel Tips</CardTitle>
           <CardDescription>
-            Get customized travel advice powered by Gemini Pro AI
+            Get customized travel advice for your Malaysian adventure
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              placeholder="Ask for a travel tip..."
+              placeholder="Ask about any Malaysian destination..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              className="h-12"
             />
-            <Button type="submit" disabled={isLoading}>
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full md:w-auto"
+            >
               {isLoading ? "Generating tip..." : "Get Tip"}
             </Button>
           </form>
+
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
           {aiResponse && (
-            <div className="mt-4 p-4 bg-muted rounded-md">
-              <p>{aiResponse}</p>
+            <div className="space-y-4">
+              <ScrollArea className="h-[300px] rounded-md border p-4">
+                <div className="whitespace-pre-line">{aiResponse}</div>
+              </ScrollArea>
+
+              {responseImages.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                  {responseImages.map((img, index) => (
+                  <Image
+                    key={index}
+                    src={img}
+                    alt={`Travel destination ${index + 1}`}
+                    width={500}
+                    height={300}
+                    className="w-full h-48 object-cover rounded-lg"
+                  />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -175,11 +201,6 @@ export default function TipsPage() {
           </p>
         </TabsContent>
       </Tabs>
-      {error && (
-        <div className="text-red-500 text-center mt-4">
-          {error}
-        </div>
-      )}
     </div>
   );
 }
