@@ -1,0 +1,5 @@
+Programmer Name: Daniel Poh Ting Fong, Student from Asia Pacific University of Technology & Innovation
+Program: Travelify (A Comprehensive AI-Powered Travel Guide Web Application With Personalized Prompts To Enhance User Experience)
+Description: Travelify is a simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand.
+First Written On: 24 May 2024
+Edited On: 31 December 2024
