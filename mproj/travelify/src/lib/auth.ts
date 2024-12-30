@@ -62,3 +62,19 @@ export async function getCurrentUser() {
     return null;
   }
 }
+
+export async function resetPassword(email: string, newPassword: string) {
+  try {
+    const { data, error } = await supabase.auth.updateUser({
+      email: email,
+      password: newPassword,
+    })
+
+    if (error) throw error
+
+    return { success: true }
+  } catch (error) {
+    console.error("Error resetting password:", error)
+    return { success: false, error: (error as Error).message }
+  }
+}

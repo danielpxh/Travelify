@@ -17,7 +17,7 @@ export default function RootLayout({
     return (
         <html lang="en" className={`${poppins.variable} font-sans`} suppressHydrationWarning>
             <head>
-                <title>Travel Guide Planning | Travelify</title>
+                <title>Reset Password | Travelify</title>
                 <meta name="description" content="Travelify is a simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand." />
             </head>
             <body className="flex flex-col min-h-screen bg-background text-foreground" suppressHydrationWarning>
