@@ -36,7 +36,7 @@
   ],
   "redirects": [
     {
-      "source": "/(.*))",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
