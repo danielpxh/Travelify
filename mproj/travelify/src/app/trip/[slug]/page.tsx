@@ -1,20 +1,24 @@
-import React from "react";
+import { redirect } from "next/navigation";
+import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
+import { cookies } from "next/headers";
 import { TripDetail } from "@/components/TripDetail";
 import TripNotFound from "@/components/TripNotFound";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
-import { createClient } from "@supabase/supabase-js";
-import { isUserAuthenticated } from "@/lib/auth";
-
-const isLoggedIn = await isUserAuthenticated();
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 const Trip = async ({ params }: { params: { slug: string } }) => {
   const { slug } = await params;
+
+  const supabase = createServerComponentClient({ cookies });
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session) {
+    return redirect("/login");
+  }
+
   const { data: trip, error } = await supabase
     .from("trip")
     .select(
@@ -29,9 +33,10 @@ const Trip = async ({ params }: { params: { slug: string } }) => {
     `
     )
     .eq("slug", slug)
+    .eq("email", session.user.email)
     .single();
 
-  if (error) {
+  if (error || !trip) {
     console.error("Error fetching trip:", error);
     return <TripNotFound />;
   }
@@ -41,9 +46,9 @@ const Trip = async ({ params }: { params: { slug: string } }) => {
       <main className="flex-grow">
         <Header />
         <div className="container mx-auto mt-2 px-4 py-12 md:py-16">
-          {trip ? <TripDetail trip={trip} /> : <TripNotFound />}
+          <TripDetail trip={trip} />
         </div>
-        <Footer isLoggedIn={isLoggedIn} />
+        <Footer isLoggedIn={true} />
       </main>
     </div>
   );

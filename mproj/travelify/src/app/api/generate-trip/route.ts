@@ -1,16 +1,8 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { differenceInDays } from "date-fns";
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-
-// Initialize Supabase client
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
-// Initialize Google AI
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+import { cookies } from "next/headers";
+import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 
 // Helper function to clean and parse JSON response
 const parseAIResponse = (text: string) => {
@@ -74,6 +66,20 @@ const createBasicDailyPlan = (dayNumber: number) => ({
 
 export async function POST(req: Request) {
   try {
+    // Initialize Supabase client with cookies for auth
+    const cookieStore = cookies();
+    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+
+    // Get the authenticated user
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user?.email) {
+      throw new Error("Not authenticated");
+    }
+
     const body = await req.json();
     const {
       from,
@@ -90,7 +96,9 @@ export async function POST(req: Request) {
       new Date(dateRange.from)
     );
 
-    // Break down the prompt into smaller chunks
+    // Initialize Google AI
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+
     const prompt = `Create a travel itinerary JSON for these parameters:
 - Days: ${tripDuration}
 - From: ${from}
@@ -130,8 +138,8 @@ Structure:
         temperature: 0.7,
         topK: 40,
         topP: 0.95,
-        maxOutputTokens: 2048, // Reduced token limit
-        stopSequences: ["}]}", "```"], // Add stop sequences
+        maxOutputTokens: 2048,
+        stopSequences: ["}]}", "```"],
       },
     });
 
@@ -141,15 +149,20 @@ Structure:
     let parsedItinerary;
     try {
       parsedItinerary = parseAIResponse(text);
+      // Convert fromPlace and toPlace to from_place and to_place
+      if (parsedItinerary) {
+        parsedItinerary.from_place = parsedItinerary.fromPlace;
+        parsedItinerary.to_place = parsedItinerary.toPlace;
+        delete parsedItinerary.fromPlace;
+        delete parsedItinerary.toPlace;
+      }
     } catch (error) {
-      // If parsing fails, create a basic valid structure
-      console.warn("Failed to parse AI response, creating basic itinerary");
       parsedItinerary = {
         name: `Trip from ${from} to ${to}`,
         days: tripDuration,
         budget: 1000,
-        from_place: from,
-        to_place: to,
+        from_place: from, // Changed from fromPlace to from_place
+        to_place: to, // Changed from toPlace to to_place
         with: travelingWith.toLowerCase(),
         type: budget.toUpperCase(),
         dailyPlans: Array.from({ length: tripDuration }, (_, i) =>
@@ -164,6 +177,10 @@ Structure:
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
 
+    // Use the email from the authenticated user
+    const userEmail = user.email;
+    console.log("User email for trip insertion:", userEmail);
+
     // Database operations
     try {
       const { data: tripData, error: tripError } = await supabase
@@ -172,16 +189,20 @@ Structure:
           name: parsedItinerary.name,
           days: parsedItinerary.days,
           budget: parsedItinerary.budget,
-          from_place: parsedItinerary.fromPlace,
-          to_place: parsedItinerary.toPlace,
+          from_place: parsedItinerary.from_place, // Using consistent field name
+          to_place: parsedItinerary.to_place, // Using consistent field name
           type: parsedItinerary.type,
           with: parsedItinerary.with,
           slug,
+          email: userEmail,
         })
         .select()
         .single();
 
-      if (tripError) throw tripError;
+      if (tripError) {
+        console.error("Trip insertion error:", tripError);
+        throw tripError;
+      }
 
       // Process daily plans sequentially
       for (const plan of parsedItinerary.dailyPlans) {
@@ -196,7 +217,6 @@ Structure:
 
         if (dailyPlanError) throw dailyPlanError;
 
-        // Sequential processing to avoid race conditions
         if (plan.places?.length) {
           await supabase.from("place").insert(
             plan.places.map((place: any) => ({
