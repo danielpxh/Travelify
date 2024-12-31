@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
+import { useEffect, useRef, useState } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
 
 // Fix for default marker icon
-L.Icon.Default.prototype.options.iconRetinaUrl = '/assets/images/marker-icon-2x.png';
-L.Icon.Default.prototype.options.iconUrl = '/assets/images/marker-icon.png';
-L.Icon.Default.prototype.options.shadowUrl = '/assets/images/marker-shadow.png';
+L.Icon.Default.prototype.options.iconRetinaUrl =
+  "/assets/images/marker-icon-2x.png";
+L.Icon.Default.prototype.options.iconUrl = "/assets/images/marker-icon.png";
+L.Icon.Default.prototype.options.shadowUrl = "/assets/images/marker-shadow.png";
 
 interface Point {
   latitude: number;
@@ -25,7 +26,9 @@ function MapUpdater({ points, selectedPoint }: MapUpdaterProps) {
 
   useEffect(() => {
     if (points.length > 0) {
-      const bounds = L.latLngBounds(points.map(point => [point.latitude, point.longitude]));
+      const bounds = L.latLngBounds(
+        points.map((point) => [point.latitude, point.longitude])
+      );
       map.fitBounds(bounds, { padding: [50, 50] });
     }
   }, [points, map]);
@@ -45,10 +48,23 @@ interface MapProps {
 }
 
 export default function Map({ points, selectedPoint }: MapProps) {
-  const center: [number, number] = points.length > 0 ? [points[0].latitude, points[0].longitude] : [0, 0];
+  const [isClient, setIsClient] = useState(false);
+  const center: [number, number] =
+    points.length > 0 ? [points[0].latitude, points[0].longitude] : [0, 0];
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient) return null;
 
   return (
-    <MapContainer center={center} zoom={13} style={{ height: '100%', width: '100%' }}>
+    <MapContainer
+      key={points.length} // Force re-render when points change
+      center={center}
+      zoom={13}
+      style={{ height: "100%", width: "100%" }}
+    >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -56,7 +72,8 @@ export default function Map({ points, selectedPoint }: MapProps) {
       {points.map((point, index) => (
         <Marker key={index} position={[point.latitude, point.longitude]}>
           <Popup>
-            <strong>{point.name}</strong><br />
+            <strong>{point.name}</strong>
+            <br />
             {point.description}
           </Popup>
         </Marker>
