@@ -198,100 +198,109 @@ export function TripDetail({ trip }: { trip: Trip }) {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex justify-between items-start">
-        <h1 className="text-3xl font-bold">{trip.name}</h1>
-        <Badge variant="outline" className="text-lg">
-          {trip.type === "BUDGET" ? (
-            <FaWallet className="mr-1 h-3 w-3" />
-          ) : trip.type === "MODERATE" ? (
-            <FaDollarSign className="mr-1 h-3 w-3" />
-          ) : (
-            <FaGem className="mr-1 h-3 w-3" />
-          )}
-          Trip Type:{" "}
-          {trip.type.charAt(0).toUpperCase() + trip.type.slice(1).toLowerCase()}
-        </Badge>
+      <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{trip.name}</h1>
+      <Badge variant="outline" className="text-lg text-gray-900 dark:text-gray-100">
+        {trip.type === "BUDGET" ? (
+        <FaWallet className="mr-1 h-3 w-3" />
+        ) : trip.type === "MODERATE" ? (
+        <FaDollarSign className="mr-1 h-3 w-3" />
+        ) : (
+        <FaGem className="mr-1 h-3 w-3" />
+        )}
+        Trip Type:{" "}
+        {trip.type.charAt(0).toUpperCase() + trip.type.slice(1).toLowerCase()}
+      </Badge>
       </div>
       <Card>
-        <CardContent className="pt-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex items-center text-sm text-muted-foreground">
-              <FaPlaneDeparture className="mr-2 h-4 w-4" />
-              <span>From: {trip.from_place}</span>
-            </div>
-            <div className="flex items-center text-sm text-muted-foreground">
-              <FaPlaneArrival className="mr-2 h-4 w-4" />
-              <span>To: {trip.to_place}</span>
-            </div>
-            <div className="flex items-center text-sm text-muted-foreground">
-              {getTravelingWithIcon()}
-              <span>
-                Travelling with:{" "}
-                {trip.with
-                  ? trip.with.charAt(0).toUpperCase() + trip.with.slice(1)
-                  : "Not specified"}
-              </span>
-            </div>
-            <div className="flex items-center text-sm text-muted-foreground">
-              <FaDollarSign className="mr-2 h-4 w-4" />
-              <span>Budget: ${trip.budget}</span>
-            </div>
-          </div>
-        </CardContent>
+      <CardContent className="pt-6">
+        <div className="grid grid-cols-2 gap-4">
+        <div className="flex items-center text-sm text-muted-foreground dark:text-gray-400">
+          <FaPlaneDeparture className="mr-2 h-4 w-4" />
+          <span>From: {trip.from_place}</span>
+        </div>
+        <div className="flex items-center text-sm text-muted-foreground dark:text-gray-400">
+          <FaPlaneArrival className="mr-2 h-4 w-4" />
+          <span>To: {trip.to_place}</span>
+        </div>
+        <div className="flex items-center text-sm text-muted-foreground dark:text-gray-400">
+          {getTravelingWithIcon()}
+          <span>
+          Travelling with:{" "}
+          {trip.with
+            ? trip.with.charAt(0).toUpperCase() + trip.with.slice(1)
+            : "Not specified"}
+          </span>
+        </div>
+        <div className="flex items-center text-sm text-muted-foreground dark:text-gray-400">
+          <FaDollarSign className="mr-2 h-4 w-4" />
+          <span>Budget: ${trip.budget}</span>
+        </div>
+        </div>
+      </CardContent>
       </Card>
       <div className="flex justify-end py-8">
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="default">Share</Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Share your itinerary with friends</DialogTitle>
-            </DialogHeader>
-            <div className="flex items-center space-x-2">
-              <Input value={tripUrl} readOnly className="flex-1" />
-              <Button onClick={copyToClipboard} size="sm">
-                {isCopied ? "Copied!" : "Copy"}
-              </Button>
-            </div>
-            <div className="flex justify-center mt-4">
-              <QRCodeSVG value={tripUrl} size={200} />
-            </div>
-          </DialogContent>
-        </Dialog>
+      <Dialog>
+        <DialogTrigger asChild>
+        <Button variant="default">Share</Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Share your itinerary with friends</DialogTitle>
+        </DialogHeader>
+        <div className="flex items-center space-x-2">
+          <Input value={tripUrl} readOnly className="flex-1" />
+          <Button onClick={copyToClipboard} size="sm">
+          {isCopied ? "Copied!" : "Copy"}
+          </Button>
+        </div>
+        <div className="flex justify-center mt-4">
+          <QRCodeSVG value={tripUrl} size={200} />
+        </div>
+        </DialogContent>
+      </Dialog>
       </div>
       <Tabs defaultValue="itinerary">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="itinerary">Itinerary</TabsTrigger>
-          <TabsTrigger value="map">Map</TabsTrigger>
-        </TabsList>
-        <TabsContent value="itinerary" className="space-y-4">
-          {trip.dailyplan.map((day: Day) => (
-            <DayPlan key={day.id} day={day} />
-          ))}
-        </TabsContent>
-        <TabsContent value="map">
-          <Card>
-            <CardHeader>
-              <CardTitle>Trip Map</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[500px]">
-                <Map points={getAllMapPoints()} selectedPoint={selectedPoint} />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+      <TabsList className="grid w-full grid-cols-2">
+        <TabsTrigger value="itinerary">Itinerary</TabsTrigger>
+        <TabsTrigger value="map">Map</TabsTrigger>
+      </TabsList>
+      <TabsContent value="itinerary" className="space-y-4">
+        {trip.dailyplan.map((day: Day) => (
+        <DayPlan key={day.id} day={day} />
+        ))}
+      </TabsContent>
+      <TabsContent value="map">
+        <Card>
+        <CardHeader>
+          <CardTitle>Trip Map</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[500px]">
+          <Map points={getAllMapPoints()} selectedPoint={selectedPoint} />
+          </div>
+        </CardContent>
+        </Card>
+      </TabsContent>
       </Tabs>
       <div className="py-8"></div>
       <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Trip Timeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Timeline mode="alternate" items={renderTimelineItems()} />
-          </CardContent>
-        </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="mb-4 text-center">Trip Timeline</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Timeline
+        mode="alternate"
+        items={renderTimelineItems().map((item) => ({
+          ...item,
+          children: (
+            <div className="text-gray-900 dark:text-gray-100">{item.children}</div>
+          ),
+        }))}
+        className="dark:text-gray-100 text-gray-900"
+          />
+        </CardContent>
+      </Card>
       </div>
     </div>
   );

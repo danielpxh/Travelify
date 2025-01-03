@@ -6,14 +6,11 @@ import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 
 // Helper function to clean and parse JSON response
 const parseAIResponse = (text: string) => {
-  // Log the raw response for debugging
   console.log("Raw AI response:", text);
   console.log("Response length:", text.length);
 
-  // Try to find JSON content within the response
   let jsonContent = text;
 
-  // If the response contains markdown code blocks, extract the JSON
   if (text.includes("```")) {
     const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (jsonMatch) {
@@ -21,29 +18,22 @@ const parseAIResponse = (text: string) => {
     }
   }
 
-  // Log the extracted JSON content
   console.log("Extracted JSON content:", jsonContent);
 
   try {
     return JSON.parse(jsonContent);
   } catch (error) {
-    // Try to repair common JSON issues
     let repairedJson = jsonContent;
-
-    // Remove any trailing commas before closing braces/brackets
     repairedJson = repairedJson.replace(/,(\s*[}\]])/g, "$1");
 
-    // Try to complete any unclosed strings or objects
     const openBraces = (repairedJson.match(/{/g) || []).length;
     const closeBraces = (repairedJson.match(/}/g) || []).length;
     const openBrackets = (repairedJson.match(/\[/g) || []).length;
     const closeBrackets = (repairedJson.match(/\]/g) || []).length;
 
-    // Add missing closing braces/brackets
     repairedJson += "}".repeat(Math.max(0, openBraces - closeBraces));
     repairedJson += "]".repeat(Math.max(0, openBrackets - closeBrackets));
 
-    // Log the repaired JSON
     console.log("Repaired JSON:", repairedJson);
 
     try {
@@ -64,13 +54,27 @@ const createBasicDailyPlan = (dayNumber: number) => ({
   activities: [],
 });
 
+// Helper function to check if the location is in Malaysia using OpenCage Geocoding API
+const isLocationInMalaysia = async (location: string) => {
+  const apiKey = process.env.OPENCAGE_API_KEY!;
+  const apiUrl = `https://api.opencagedata.com/geocode/v1/json?q=${encodeURIComponent(location)}&key=${apiKey}`;
+
+  try {
+    const response = await fetch(apiUrl);
+    const data = await response.json();
+    const country = data.results[0]?.components?.country;
+    return country === "Malaysia";
+  } catch (error) {
+    console.error("Error checking location:", error);
+    return false;
+  }
+};
+
 export async function POST(req: Request) {
   try {
-    // Initialize Supabase client with cookies for auth
     const cookieStore = cookies();
     const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
 
-    // Get the authenticated user
     const {
       data: { user },
       error: userError,
@@ -96,7 +100,6 @@ export async function POST(req: Request) {
       new Date(dateRange.from)
     );
 
-    // Initialize Google AI
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
     const prompt = `Create a travel itinerary JSON for these parameters:
@@ -108,6 +111,8 @@ export async function POST(req: Request) {
 - Activities: ${activities.join(", ")}
 - Food: ${foodPreferences.join(", ")}
 
+IMPORTANT: All places, restaurants, and activities MUST be located within or very close to ${to}. Do not include locations that are far from the destination.
+
 Respond ONLY with a JSON object. No markdown, no explanations.
 Keep descriptions under 100 characters.
 Include exactly one restaurant and one activity per day.
@@ -118,8 +123,8 @@ Structure:
   "name": "Trip from ${from} to ${to}",
   "days": ${tripDuration},
   "budget": <number 500-5000>,
-  "fromPlace": "${from}",
-  "toPlace": "${to}",
+  "from_place": "${from}",
+  "to_place": "${to}",
   "with": "${travelingWith.toLowerCase()}",
   "type": "${budget.toUpperCase()}",
   "dailyPlans": [
@@ -149,20 +154,14 @@ Structure:
     let parsedItinerary;
     try {
       parsedItinerary = parseAIResponse(text);
-      // Convert fromPlace and toPlace to from_place and to_place
-      if (parsedItinerary) {
-        parsedItinerary.from_place = parsedItinerary.fromPlace;
-        parsedItinerary.to_place = parsedItinerary.toPlace;
-        delete parsedItinerary.fromPlace;
-        delete parsedItinerary.toPlace;
-      }
     } catch (error) {
+      console.warn("Failed to parse AI response, creating basic itinerary");
       parsedItinerary = {
         name: `Trip from ${from} to ${to}`,
         days: tripDuration,
         budget: 1000,
-        from_place: from, // Changed from fromPlace to from_place
-        to_place: to, // Changed from toPlace to to_place
+        from_place: from,
+        to_place: to,
         with: travelingWith.toLowerCase(),
         type: budget.toUpperCase(),
         dailyPlans: Array.from({ length: tripDuration }, (_, i) =>
@@ -171,17 +170,14 @@ Structure:
       };
     }
 
-    // Generate slug
     const slug = `${from}-to-${to}-${Date.now()}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
 
-    // Use the email from the authenticated user
     const userEmail = user.email;
     console.log("User email for trip insertion:", userEmail);
 
-    // Database operations
     try {
       const { data: tripData, error: tripError } = await supabase
         .from("trip")
@@ -189,8 +185,8 @@ Structure:
           name: parsedItinerary.name,
           days: parsedItinerary.days,
           budget: parsedItinerary.budget,
-          from_place: parsedItinerary.from_place, // Using consistent field name
-          to_place: parsedItinerary.to_place, // Using consistent field name
+          from_place: parsedItinerary.from_place,
+          to_place: parsedItinerary.to_place,
           type: parsedItinerary.type,
           with: parsedItinerary.with,
           slug,
@@ -204,7 +200,6 @@ Structure:
         throw tripError;
       }
 
-      // Process daily plans sequentially
       for (const plan of parsedItinerary.dailyPlans) {
         const { data: dailyPlanData, error: dailyPlanError } = await supabase
           .from("dailyplan")
@@ -218,39 +213,48 @@ Structure:
         if (dailyPlanError) throw dailyPlanError;
 
         if (plan.places?.length) {
-          await supabase.from("place").insert(
-            plan.places.map((place: any) => ({
-              name: place.name,
-              description: place.description,
-              latitude: place.latitude,
-              longitude: place.longitude,
-              dailyplan_id: dailyPlanData.id,
-            }))
-          );
+          for (const place of plan.places) {
+            const isInMalaysia = await isLocationInMalaysia(place.name);
+            if (isInMalaysia) {
+              await supabase.from("place").insert({
+                name: place.name,
+                description: place.description,
+                latitude: place.latitude,
+                longitude: place.longitude,
+                dailyplan_id: dailyPlanData.id,
+              });
+            }
+          }
         }
 
         if (plan.restaurants?.length) {
-          await supabase.from("restaurant").insert(
-            plan.restaurants.map((restaurant: any) => ({
-              name: restaurant.name,
-              description: restaurant.description,
-              latitude: restaurant.latitude,
-              longitude: restaurant.longitude,
-              dailyplan_id: dailyPlanData.id,
-            }))
-          );
+          for (const restaurant of plan.restaurants) {
+            const isInMalaysia = await isLocationInMalaysia(restaurant.name);
+            if (isInMalaysia) {
+              await supabase.from("restaurant").insert({
+                name: restaurant.name,
+                description: restaurant.description,
+                latitude: restaurant.latitude,
+                longitude: restaurant.longitude,
+                dailyplan_id: dailyPlanData.id,
+              });
+            }
+          }
         }
 
         if (plan.activities?.length) {
-          await supabase.from("activity").insert(
-            plan.activities.map((activity: any) => ({
-              name: activity.name,
-              description: activity.description,
-              latitude: activity.latitude,
-              longitude: activity.longitude,
-              dailyplan_id: dailyPlanData.id,
-            }))
-          );
+          for (const activity of plan.activities) {
+            const isInMalaysia = await isLocationInMalaysia(activity.name);
+            if (isInMalaysia) {
+              await supabase.from("activity").insert({
+                name: activity.name,
+                description: activity.description,
+                latitude: activity.latitude,
+                longitude: activity.longitude,
+                dailyplan_id: dailyPlanData.id,
+              });
+            }
+          }
         }
       }
 

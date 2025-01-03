@@ -24,15 +24,19 @@ export default function Trips() {
   const [trips, setTrips] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [sortCriteria, setSortCriteria] = useState<string>("created_at");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   useEffect(() => {
     async function fetchTrips() {
+      if (!userEmail) return;
+
       const { data, error } = await supabase
         .from("trip")
         .select("*")
+        .eq("email", userEmail)
         .order(sortCriteria, { ascending: sortOrder === "asc" });
       if (error) {
         setError("Error fetching trips: " + error.message);
@@ -44,11 +48,43 @@ export default function Trips() {
     async function checkAuth() {
       const authenticated = await isUserAuthenticated();
       setIsLoggedIn(authenticated);
+      if (authenticated) {
+        const { data: { user } } = await supabase.auth.getUser();
+        setUserEmail(user?.email || null);
+      }
     }
 
-    fetchTrips();
     checkAuth();
-  }, [sortOrder, sortCriteria]);
+  }, [sortOrder, sortCriteria, userEmail]);
+
+  useEffect(() => {
+    async function fetchTrips() {
+      if (!userEmail) return;
+
+      const { data, error } = await supabase
+        .from("trip")
+        .select("*")
+        .eq("email", userEmail)
+        .order(sortCriteria, { ascending: sortOrder === "asc" });
+      if (error) {
+        setError("Error fetching trips: " + error.message);
+      } else {
+        setTrips(data || []);
+      }
+    }
+
+    async function checkAuth() {
+      const authenticated = await isUserAuthenticated();
+      setIsLoggedIn(authenticated);
+      if (authenticated) {
+        const { data: { user } } = await supabase.auth.getUser();
+        setUserEmail(user?.email || null);
+      }
+    }
+
+    checkAuth();
+    fetchTrips();
+  }, [sortOrder, sortCriteria, userEmail]);
 
   if (error) {
     console.error("Error fetching trips:", error);

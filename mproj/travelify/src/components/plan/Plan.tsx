@@ -66,43 +66,43 @@ const malaysianLocations = {
     "Pahang",
     "Perak",
     "Perlis",
-    "Penang",
+    "Penang", 
     "Sabah",
     "Sarawak",
     "Selangor",
     "Terengganu",
   ],
   federalTerritories: ["Kuala Lumpur", "Putrajaya", "Labuan"],
-  majorCities: [
-    "Alor Setar",
-    "George Town",
-    "Ipoh",
-    "Iskandar Puteri",
-    "Johor Bahru",
-    "Kota Bharu",
-    "Kota Kinabalu",
-    "Kuching",
-    "Malacca City",
-    "Miri",
-    "Petaling Jaya",
-    "Shah Alam",
-    "Subang Jaya",
-  ],
-  touristDestinations: [
-    "Batu Caves",
-    "Cameron Highlands",
-    "Genting Highlands",
-    "Kinabalu Park",
-    "Langkawi",
-    "Mulu Caves",
-    "Pangkor Island",
-    "Perhentian Islands",
-    "Petronas Towers",
-    "Redang Island",
-    "Sepang",
-    "Taman Negara",
-    "Tioman Island",
-  ],
+  // majorCities: [
+  //   "Alor Setar",
+  //   "George Town",
+  //   "Ipoh",
+  //   "Iskandar Puteri",
+  //   "Johor Bahru",
+  //   "Kota Bharu",
+  //   "Kota Kinabalu",
+  //   "Kuching",
+  //   "Malacca City",
+  //   "Miri",
+  //   "Petaling Jaya",
+  //   "Shah Alam",
+  //   "Subang Jaya",
+  // ],
+  // touristDestinations: [
+  //   "Batu Caves",
+  //   "Cameron Highlands",
+  //   "Genting Highlands",
+  //   "Kinabalu Park",
+  //   "Langkawi",
+  //   "Mulu Caves",
+  //   "Pangkor Island",
+  //   "Perhentian Islands",
+  //   "Petronas Towers",
+  //   "Redang Island",
+  //   "Sepang",
+  //   "Taman Negara",
+  //   "Tioman Island",
+  // ],
 };
 
 // Helper function to check if a location is Malaysia-related
@@ -124,7 +124,7 @@ const isMalaysianLocation = (location: string): boolean => {
 
 // Custom error messages
 const locationErrorMessage =
-  "Please enter a valid Malaysian location. Some examples include: Kuala Lumpur, Penang, Langkawi, or any Malaysian state/city.";
+  "Please enter a valid Malaysian location (Preferrably & Only Federal Territories / States). Some examples include: Kuala Lumpur, Penang, or any Malaysian State / Federal Territories.";
 
 // Enhanced form schema with custom validation
 const formSchema = z.object({
@@ -198,8 +198,8 @@ export default function Plan() {
     const allLocations = [
       ...malaysianLocations.states,
       ...malaysianLocations.federalTerritories,
-      ...malaysianLocations.majorCities,
-      ...malaysianLocations.touristDestinations,
+      // ...malaysianLocations.majorCities,
+      // ...malaysianLocations.touristDestinations,
     ];
 
     return allLocations
