@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import React, { useEffect, useState } from "react";
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
@@ -14,32 +14,7 @@ interface Point {
   longitude: number;
   name: string;
   description: string;
-}
-
-interface MapUpdaterProps {
-  points: Point[];
-  selectedPoint?: Point;
-}
-
-function MapUpdater({ points, selectedPoint }: MapUpdaterProps) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (points.length > 0) {
-      const bounds = L.latLngBounds(
-        points.map((point) => [point.latitude, point.longitude])
-      );
-      map.fitBounds(bounds, { padding: [50, 50] });
-    }
-  }, [points, map]);
-
-  useEffect(() => {
-    if (selectedPoint) {
-      map.setView([selectedPoint.latitude, selectedPoint.longitude], 15);
-    }
-  }, [selectedPoint, map]);
-
-  return null;
+  placeId?: string; // Google Places ID if available
 }
 
 interface MapProps {
@@ -47,8 +22,9 @@ interface MapProps {
   selectedPoint?: Point;
 }
 
-export default function Map({ points, selectedPoint }: MapProps) {
+const MapWithReviews = ({ points, selectedPoint }: MapProps) => {
   const [isClient, setIsClient] = useState(false);
+
   const center: [number, number] =
     points.length > 0 ? [points[0].latitude, points[0].longitude] : [0, 0];
 
@@ -56,29 +32,50 @@ export default function Map({ points, selectedPoint }: MapProps) {
     setIsClient(true);
   }, []);
 
+  const getGoogleMapsUrl = (point: Point) => {
+    if (point.placeId) {
+      return `https://www.google.com/maps/place/?q=place_id:${point.placeId}`;
+    }
+    return `https://www.google.com/maps/search/?api=&query=${point.latitude},${point.longitude}`;
+  };
+
   if (!isClient) return null;
 
   return (
-    <MapContainer
-      key={points.length} // Force re-render when points change
-      center={center}
-      zoom={13}
-      style={{ height: "100%", width: "100%" }}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {points.map((point, index) => (
-        <Marker key={index} position={[point.latitude, point.longitude]}>
-          <Popup>
-            <strong>{point.name}</strong>
-            <br />
-            {point.description}
-          </Popup>
-        </Marker>
-      ))}
-      <MapUpdater points={points} selectedPoint={selectedPoint} />
-    </MapContainer>
+    <div className="relative w-full h-full dark:bg-gray-800">
+      <MapContainer
+        key={points.length}
+        center={center}
+        zoom={13}
+        className="h-full w-full"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {points.map((point, index) => (
+          <Marker key={index} position={[point.latitude, point.longitude]}>
+            <Popup>
+              <div className="flex flex-col gap-2">
+                <strong className="text-lg">{point.name}</strong>
+                <p>{point.description}</p>
+                <div className="flex flex-col gap-1">
+                    <a
+                    href={getGoogleMapsUrl(point)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-gray-800 text-white dark:text-black px-3 py-1 rounded text-sm text-center hover:bg-gray-700 dark:bg-gray-200 dark:hover:bg-gray-300"
+                    >
+                    View on Google Maps
+                    </a>
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
   );
-}
+};
+
+export default MapWithReviews;
