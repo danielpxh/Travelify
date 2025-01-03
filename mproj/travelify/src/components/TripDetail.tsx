@@ -162,7 +162,12 @@ export function TripDetail({ trip }: { trip: Trip }) {
     }
   };
 
-  const copyToClipboard = () => {};
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(tripUrl).then(() => {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    });
+  };
 
   const handleMapPointClick = (point: Point) => {
     setSelectedPoint(point);
@@ -233,7 +238,7 @@ export function TripDetail({ trip }: { trip: Trip }) {
         </div>
         <div className="flex items-center text-sm text-muted-foreground dark:text-gray-400">
           <FaDollarSign className="mr-2 h-4 w-4" />
-          <span>Budget: ${trip.budget}</span>
+          <span>Budget: RM{trip.budget}</span>
         </div>
         </div>
       </CardContent>
@@ -272,7 +277,7 @@ export function TripDetail({ trip }: { trip: Trip }) {
       <TabsContent value="map">
         <Card>
         <CardHeader>
-          <CardTitle>Trip Map</CardTitle>
+          <CardTitle className="text-center mb-4">Trip Map</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-[500px]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { isUserAuthenticated } from "@/lib/auth";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -10,93 +10,64 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import TripsList from "@/components/TripsList";
-import { createClient } from "@supabase/supabase-js";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Loader2 } from "lucide-react";
 
 export default function Trips() {
   const [trips, setTrips] = useState<any[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [sortCriteria, setSortCriteria] = useState<string>("created_at");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const supabase = createClientComponentClient();
 
   useEffect(() => {
-    async function fetchTrips() {
-      if (!userEmail) return;
+    async function getTrips() {
+      try {
+        // Get current user
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        console.log("Current user:", user?.email); // Debug log
 
-      const { data, error } = await supabase
-        .from("trip")
-        .select("*")
-        .eq("email", userEmail)
-        .order(sortCriteria, { ascending: sortOrder === "asc" });
-      if (error) {
-        setError("Error fetching trips: " + error.message);
-      } else {
-        setTrips(data);
+        if (user?.email) {
+          // Fetch trips for the user
+          const { data, error } = await supabase
+            .from("trip")
+            .select("*")
+            .eq("email", user.email)
+            .order(sortCriteria, { ascending: sortOrder === "asc" });
+
+          if (error) {
+            console.error("Error fetching trips:", error);
+            throw error;
+          }
+
+          console.log("Fetched trips:", data); // Debug log
+          setTrips(data || []);
+        }
+      } catch (error) {
+        console.error("Error:", error);
+      } finally {
+        setLoading(false);
       }
     }
 
-    async function checkAuth() {
-      const authenticated = await isUserAuthenticated();
-      setIsLoggedIn(authenticated);
-      if (authenticated) {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUserEmail(user?.email || null);
-      }
-    }
-
-    checkAuth();
-  }, [sortOrder, sortCriteria, userEmail]);
-
-  useEffect(() => {
-    async function fetchTrips() {
-      if (!userEmail) return;
-
-      const { data, error } = await supabase
-        .from("trip")
-        .select("*")
-        .eq("email", userEmail)
-        .order(sortCriteria, { ascending: sortOrder === "asc" });
-      if (error) {
-        setError("Error fetching trips: " + error.message);
-      } else {
-        setTrips(data || []);
-      }
-    }
-
-    async function checkAuth() {
-      const authenticated = await isUserAuthenticated();
-      setIsLoggedIn(authenticated);
-      if (authenticated) {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUserEmail(user?.email || null);
-      }
-    }
-
-    checkAuth();
-    fetchTrips();
-  }, [sortOrder, sortCriteria, userEmail]);
-
-  if (error) {
-    console.error("Error fetching trips:", error);
-    return <div>Error loading trips</div>;
-  }
-
-  const handleSortOrderChange = () => {
-    setSortOrder((prevOrder) => (prevOrder === "asc" ? "desc" : "asc"));
-  };
+    getTrips();
+  }, [supabase, sortOrder, sortCriteria]);
 
   const handleSortCriteriaChange = (value: string) => {
     setSortCriteria(value);
+  };
+
+  const handleSortOrderChange = (value: "asc" | "desc") => {
+    setSortOrder(value);
   };
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,8 +75,16 @@ export default function Trips() {
   };
 
   const filteredTrips = trips.filter((trip) =>
-    trip.name.toLowerCase().includes(searchQuery.toLowerCase())
+    trip.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto mb-48 px-4 py-12 md:py-16">
@@ -127,12 +106,17 @@ export default function Trips() {
               value={sortCriteria}
               onValueChange={handleSortCriteriaChange}
             >
-              <SelectTrigger className="w-48">
-                <option>Sort By</option>
-              </SelectTrigger>
+              <SelectTrigger className="w-48">Sort By</SelectTrigger>
               <SelectContent>
                 <SelectItem value="created_at">Date</SelectItem>
                 <SelectItem value="name">Alphabetically</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sortOrder} onValueChange={handleSortOrderChange}>
+              <SelectTrigger className="w-48">Sort Order</SelectTrigger>
+              <SelectContent>
+                <SelectItem value="asc">Ascending</SelectItem>
+                <SelectItem value="desc">Descending</SelectItem>
               </SelectContent>
             </Select>
           </div>

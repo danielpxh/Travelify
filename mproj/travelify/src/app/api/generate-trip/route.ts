@@ -49,9 +49,24 @@ const parseAIResponse = (text: string) => {
 // Helper function to create a basic daily plan structure
 const createBasicDailyPlan = (dayNumber: number) => ({
   dayNumber,
-  places: [],
-  restaurants: [],
-  activities: [],
+  places: [{
+    name: "Default Place",
+    description: "Default description",
+    latitude: 0,
+    longitude: 0,
+  }],
+  restaurants: [{
+    name: "Default Restaurant",
+    description: "Default description",
+    latitude: 0,
+    longitude: 0,
+  }],
+  activities: [{
+    name: "Default Activity",
+    description: "Default description",
+    latitude: 0,
+    longitude: 0,
+  }],
 });
 
 // Helper function to check if the location is in Malaysia using OpenCage Geocoding API
@@ -115,8 +130,11 @@ IMPORTANT: All places, restaurants, and activities MUST be located within or ver
 
 Respond ONLY with a JSON object. No markdown, no explanations.
 Keep descriptions under 100 characters.
-Include exactly one restaurant and one activity per day.
-Limit places to 2 per day.
+IMPORTANT: Include at least one restaurant, one activity, and one place per day.
+IMPORTANT: The more detailed and realistic the itinerary, the better.
+IMPORTANT: More places, restaurants, and activities are welcome depending on the budget type (Budget, Moderate, Luxury).
+Try to include a variety of activities and food options.
+IMPORTANT: The itinerary should be suitable for the travelers and the budget type.
 
 Structure:
 {
@@ -137,7 +155,7 @@ Structure:
   ]
 }`;
 
-    const model = await genAI.getGenerativeModel({
+    const model = genAI.getGenerativeModel({
       model: "gemini-pro",
       generationConfig: {
         temperature: 0.7,
@@ -150,6 +168,10 @@ Structure:
 
     const result = await model.generateContent(prompt);
     const text = await result.response.text();
+
+    if (!text) {
+      throw new Error("AI response is empty");
+    }
 
     let parsedItinerary;
     try {
@@ -214,46 +236,37 @@ Structure:
 
         if (plan.places?.length) {
           for (const place of plan.places) {
-            const isInMalaysia = await isLocationInMalaysia(place.name);
-            if (isInMalaysia) {
-              await supabase.from("place").insert({
-                name: place.name,
-                description: place.description,
-                latitude: place.latitude,
-                longitude: place.longitude,
-                dailyplan_id: dailyPlanData.id,
-              });
-            }
+            await supabase.from("place").insert({
+              name: place.name,
+              description: place.description,
+              latitude: place.latitude,
+              longitude: place.longitude,
+              dailyplan_id: dailyPlanData.id,
+            });
           }
         }
 
         if (plan.restaurants?.length) {
           for (const restaurant of plan.restaurants) {
-            const isInMalaysia = await isLocationInMalaysia(restaurant.name);
-            if (isInMalaysia) {
-              await supabase.from("restaurant").insert({
-                name: restaurant.name,
-                description: restaurant.description,
-                latitude: restaurant.latitude,
-                longitude: restaurant.longitude,
-                dailyplan_id: dailyPlanData.id,
-              });
-            }
+            await supabase.from("restaurant").insert({
+              name: restaurant.name,
+              description: restaurant.description,
+              latitude: restaurant.latitude,
+              longitude: restaurant.longitude,
+              dailyplan_id: dailyPlanData.id,
+            });
           }
         }
 
         if (plan.activities?.length) {
           for (const activity of plan.activities) {
-            const isInMalaysia = await isLocationInMalaysia(activity.name);
-            if (isInMalaysia) {
-              await supabase.from("activity").insert({
-                name: activity.name,
-                description: activity.description,
-                latitude: activity.latitude,
-                longitude: activity.longitude,
-                dailyplan_id: dailyPlanData.id,
-              });
-            }
+            await supabase.from("activity").insert({
+              name: activity.name,
+              description: activity.description,
+              latitude: activity.latitude,
+              longitude: activity.longitude,
+              dailyplan_id: dailyPlanData.id,
+            });
           }
         }
       }
