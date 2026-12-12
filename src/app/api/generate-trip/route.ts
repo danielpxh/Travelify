@@ -1,14 +1,11 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { differenceInDays } from "date-fns";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
+import { getAIProvider } from "@/lib/ai";
 
 // Helper function to clean and parse JSON response
 const parseAIResponse = (text: string) => {
-  console.log("Raw AI response:", text);
-  console.log("Response length:", text.length);
-
   let jsonContent = text;
 
   if (text.includes("```")) {
@@ -17,8 +14,6 @@ const parseAIResponse = (text: string) => {
       jsonContent = jsonMatch[1].trim();
     }
   }
-
-  console.log("Extracted JSON content:", jsonContent);
 
   try {
     return JSON.parse(jsonContent);
@@ -34,8 +29,6 @@ const parseAIResponse = (text: string) => {
     repairedJson += "}".repeat(Math.max(0, openBraces - closeBraces));
     repairedJson += "]".repeat(Math.max(0, openBrackets - closeBrackets));
 
-    console.log("Repaired JSON:", repairedJson);
-
     try {
       return JSON.parse(repairedJson);
     } catch (innerError) {
@@ -46,44 +39,34 @@ const parseAIResponse = (text: string) => {
   }
 };
 
-// Helper function to create a basic daily plan structure
+// Helper function to create a basic daily plan structure (fallback)
 const createBasicDailyPlan = (dayNumber: number) => ({
   dayNumber,
-  places: [{
-    name: "Default Place",
-    description: "Default description",
-    latitude: 0,
-    longitude: 0,
-  }],
-  restaurants: [{
-    name: "Default Restaurant",
-    description: "Default description",
-    latitude: 0,
-    longitude: 0,
-  }],
-  activities: [{
-    name: "Default Activity",
-    description: "Default description",
-    latitude: 0,
-    longitude: 0,
-  }],
+  places: [
+    {
+      name: "Default Place",
+      description: "Default description",
+      latitude: 0,
+      longitude: 0,
+    },
+  ],
+  restaurants: [
+    {
+      name: "Default Restaurant",
+      description: "Default description",
+      latitude: 0,
+      longitude: 0,
+    },
+  ],
+  activities: [
+    {
+      name: "Default Activity",
+      description: "Default description",
+      latitude: 0,
+      longitude: 0,
+    },
+  ],
 });
-
-// Helper function to check if the location is in Malaysia using OpenCage Geocoding API
-const isLocationInMalaysia = async (location: string) => {
-  const apiKey = process.env.OPENCAGE_API_KEY!;
-  const apiUrl = `https://api.opencagedata.com/geocode/v1/json?q=${encodeURIComponent(location)}&key=${apiKey}`;
-
-  try {
-    const response = await fetch(apiUrl);
-    const data = await response.json();
-    const country = data.results[0]?.components?.country;
-    return country === "Malaysia";
-  } catch (error) {
-    console.error("Error checking location:", error);
-    return false;
-  }
-};
 
 export async function POST(req: Request) {
   try {
@@ -108,14 +91,15 @@ export async function POST(req: Request) {
       travelingWith,
       activities,
       foodPreferences,
+      interests,
+      mustSeeDestinations,
+      provider, // optional user-selected AI provider; defaults to Gemini
     } = body;
 
     const tripDuration = differenceInDays(
       new Date(dateRange.to),
       new Date(dateRange.from)
     );
-
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
     const prompt = `Create a travel itinerary JSON for these parameters:
 - Days: ${tripDuration}
@@ -124,9 +108,16 @@ export async function POST(req: Request) {
 - Budget: ${budget}
 - Travelers: ${travelingWith}
 - Activities: ${activities.join(", ")}
-- Food: ${foodPreferences.join(", ")}
+- Food: ${foodPreferences.join(", ")}${
+      interests ? `\n- Other interests: ${interests}` : ""
+    }${
+      mustSeeDestinations
+        ? `\n- Must-see destinations: ${mustSeeDestinations}`
+        : ""
+    }
 
 IMPORTANT: All places, restaurants, and activities MUST be located within or very close to ${to}. Do not include locations that are far from the destination.
+IMPORTANT: Use real, well-known, currently-operating places with accurate latitude/longitude coordinates.
 
 Respond ONLY with a JSON object. No markdown, no explanations.
 Keep descriptions under 100 characters.
@@ -135,7 +126,11 @@ IMPORTANT: The more detailed and realistic the itinerary, the better.
 IMPORTANT: More places, restaurants, and activities are welcome depending on the budget type (Budget, Moderate, Luxury).
 Try to include a variety of activities and food options.
 IMPORTANT: The itinerary should be suitable for the travelers and the budget type.
-
+${interests ? "Weave in the traveler's stated interests where it fits.\n" : ""}${
+      mustSeeDestinations
+        ? "Make sure the listed must-see destinations appear in the plan.\n"
+        : ""
+    }
 Structure:
 {
   "name": "Trip from ${from} to ${to}",
@@ -155,19 +150,15 @@ Structure:
   ]
 }`;
 
-    const model = genAI.getGenerativeModel({
-      model: "gemini-pro",
-      generationConfig: {
-        temperature: 0.7,
-        topK: 40,
-        topP: 0.95,
-        maxOutputTokens: 2048,
-        stopSequences: ["}]}", "```"],
-      },
+    // Provider is chosen by the user (optional); defaults to Gemini.
+    const ai = getAIProvider(provider);
+    const text = await ai.generateText(prompt, {
+      temperature: 0.7,
+      maxOutputTokens: 4096,
+      json: true,
+      system:
+        "You are an expert Malaysian travel planner. You output only valid JSON matching the requested schema.",
     });
-
-    const result = await model.generateContent(prompt);
-    const text = await result.response.text();
 
     if (!text) {
       throw new Error("AI response is empty");
@@ -198,7 +189,6 @@ Structure:
       .replace(/^-|-$/g, "");
 
     const userEmail = user.email;
-    console.log("User email for trip insertion:", userEmail);
 
     try {
       const { data: tripData, error: tripError } = await supabase
@@ -271,7 +261,7 @@ Structure:
         }
       }
 
-      return NextResponse.json({ success: true, slug });
+      return NextResponse.json({ success: true, slug, provider: ai.id });
     } catch (dbError: any) {
       throw new Error(`Database operation failed: ${dbError.message}`);
     }

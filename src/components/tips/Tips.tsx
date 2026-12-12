@@ -21,6 +21,7 @@ import {
 } from "react-icons/fa";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AIProviderSelect } from "@/components/ai/AIProviderSelect";
 import Image from "next/image";
 
 export default function TipsPage() {
@@ -29,6 +30,7 @@ export default function TipsPage() {
   const [responseImages, setResponseImages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [provider, setProvider] = useState("gemini");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +46,7 @@ export default function TipsPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ prompt: query }),
+        body: JSON.stringify({ prompt: query, provider }),
       });
 
       const data = await response.json();
@@ -124,13 +126,16 @@ export default function TipsPage() {
               onChange={(e) => setQuery(e.target.value)}
               className="h-12"
             />
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full md:w-auto"
-            >
-              {isLoading ? "Generating tip..." : "Get Tip"}
-            </Button>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <AIProviderSelect value={provider} onChange={setProvider} />
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="w-full sm:w-auto"
+              >
+                {isLoading ? "Generating tip..." : "Get Tip"}
+              </Button>
+            </div>
           </form>
 
           {error && (
