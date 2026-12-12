@@ -5,58 +5,61 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 0%;
+    /* Travel palette: ocean teal primary, warm coral accent, soft sky base. */
+    --background: 196 60% 99%;
+    --foreground: 200 30% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 0%;
+    --card-foreground: 200 30% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 0%;
-    --primary: 0 0% 0%;
+    --popover-foreground: 200 30% 12%;
+    --primary: 185 84% 36%;            /* ocean teal */
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 0%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 0%;
+    --secondary: 192 45% 94%;          /* pale sky */
+    --secondary-foreground: 200 35% 20%;
+    --muted: 195 40% 95%;
+    --muted-foreground: 200 15% 42%;
+    --accent: 22 95% 58%;              /* sunset coral/orange */
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 0 0% 0%;
-    --radius: 0.5rem;
-    --color-1: 0 100% 63%;
-    --color-2: 270 100% 63%;
-    --color-3: 210 100% 63%;
-    --color-4: 195 100% 63%;
-    --color-5: 90 100% 63%;
+    --border: 195 35% 88%;
+    --input: 195 35% 88%;
+    --ring: 185 84% 36%;
+    --radius: 0.75rem;
+    /* Rainbow / beam accent colors tuned to the travel theme. */
+    --color-1: 22 95% 58%;             /* orange */
+    --color-2: 340 90% 62%;            /* rose */
+    --color-3: 262 83% 63%;            /* violet */
+    --color-4: 199 95% 55%;            /* sky blue */
+    --color-5: 160 84% 42%;            /* emerald */
   }
 
   .dark {
-    --background: 0 0% 0%;
-    --foreground: 0 0% 100%;
-    --card: 0 0% 0%;
-    --card-foreground: 0 0% 100%;
-    --popover: 0 0% 0%;
-    --popover-foreground: 0 0% 100%;
-    --primary: 0 0% 100%;
-    --primary-foreground: 0 0% 0%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 15%;
+    /* Deep twilight-ocean dark mode. */
+    --background: 202 45% 7%;
+    --foreground: 190 30% 94%;
+    --card: 202 40% 10%;
+    --card-foreground: 190 30% 94%;
+    --popover: 202 40% 10%;
+    --popover-foreground: 190 30% 94%;
+    --primary: 175 70% 45%;            /* bright teal */
+    --primary-foreground: 202 45% 8%;
+    --secondary: 202 30% 16%;
+    --secondary-foreground: 190 30% 94%;
+    --muted: 202 28% 16%;
+    --muted-foreground: 195 15% 65%;
+    --accent: 22 90% 60%;              /* sunset coral/orange */
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 62% 30%;
+    --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --ring: 0 0% 100%;
-    --color-1: 0 100% 63%;
-    --color-2: 270 100% 63%;
-    --color-3: 210 100% 63%;
-    --color-4: 195 100% 63%;
-    --color-5: 90 100% 63%;
+    --border: 202 25% 22%;
+    --input: 202 25% 22%;
+    --ring: 175 70% 45%;
+    --color-1: 22 95% 60%;
+    --color-2: 340 90% 65%;
+    --color-3: 262 83% 68%;
+    --color-4: 199 95% 60%;
+    --color-5: 160 84% 48%;
   }
 }
 
@@ -73,6 +76,14 @@
 /* Additional custom styles */
 .container {
   @apply px-4 mx-auto max-w-7xl;
+}
+
+/* Reusable travel-themed brand gradient (text or background). */
+.brand-gradient {
+  @apply bg-gradient-to-r from-orange-500 via-rose-500 to-violet-600;
+}
+.brand-gradient-text {
+  @apply bg-gradient-to-r from-orange-500 via-rose-500 to-violet-600 bg-clip-text text-transparent;
 }
 
 .btn {

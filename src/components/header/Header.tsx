@@ -17,6 +17,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Logo } from "@/components/brand/Logo"
 import React, { useEffect, useState } from "react";
 import { isUserAuthenticated } from "@/lib/auth";
 
@@ -90,8 +91,11 @@ export default function NavigationBar() {
     return (
         <header className="bg-background shadow-sm">
             <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-                <Link href="/" className="text-2xl font-bold text-primary">
-                    Travelify
+                <Link href="/" className="flex items-center gap-2 group">
+                    <Logo size={34} className="transition-transform group-hover:-rotate-6" />
+                    <span className="text-2xl font-extrabold bg-gradient-to-r from-orange-500 via-rose-500 to-violet-600 bg-clip-text text-transparent">
+                        Travelify
+                    </span>
                 </Link>
                 <nav className="hidden md:flex space-x-4 items-center">
                     {navItems.map((item) => (

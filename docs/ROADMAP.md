@@ -10,21 +10,23 @@ While the project is pre-1.0, minor versions may include notable feature work.
 
 ---
 
-## Released
+## Released (newest first)
 
-### v0.1.0: Inherited baseline
-The original Final Year Project state, largely inherited code.
+### v1.0.0: New look (colorful travel UI + AI chat)
+The first release of the redesigned Travelify. Focus: a vibrant, travel-themed
+identity and a working assistant.
 
-- Next.js 15 (App Router) + React 19 + TypeScript + Tailwind
-- Supabase authentication and data
-- AI trip planner and travel tips via Google Gemini
-- Dialogflow-based chat widget
-- Pages: home, plan, trips, trip detail, tips, dashboard, auth, legal pages
-- App lived under `mproj/travelify/`
+- **Brand identity:** home-made SVG logo (location pin fused with a paper
+  plane) used as the favicon and next to the wordmark in the header.
+- **Colorful theme:** replaced the black-and-white palette with an ocean-teal
+  primary and warm sunset-coral accent across light and dark modes.
+- **Redesigned landing:** gradient hero, colorful feature cards, and a branded
+  call to action.
+- **AI assistant:** replaced the broken Dialogflow chat with an in-app chat
+  (`/api/chat`) running on the provider abstraction, so it uses Gemini by
+  default and honors the OpenAI option.
 
 ---
-
-## In progress
 
 ### v0.2.0: Travelify 2.0 (structure, security, and multi-provider AI)
 The first upgrade pass. Focus: a healthier codebase and flexible AI.
@@ -44,22 +46,33 @@ The first upgrade pass. Focus: a healthier codebase and flexible AI.
 
 ---
 
+### v0.1.0: Inherited baseline
+The original Final Year Project state, largely inherited code.
+
+- Next.js 15 (App Router) + React 19 + TypeScript + Tailwind
+- Supabase authentication and data
+- AI trip planner and travel tips via Google Gemini
+- Dialogflow-based chat widget
+- Pages: home, plan, trips, trip detail, tips, dashboard, auth, legal pages
+- App lived under `mproj/travelify/`
+
+---
+
 ## Planned
 
-### v0.3.0: Trust and depth
+### v1.1.0: Depth
 - Add a third AI provider (Anthropic Claude or a local Ollama option).
-- Replace the retired Dialogflow chat with an in-app AI assistant built on the
-  provider abstraction, so chat honors the user's provider choice.
-- Save and edit generated itineraries; let users regenerate a single day.
+- Let the in-app assistant honor the user's chosen provider.
+- Save and edit generated itineraries; regenerate a single day.
 - Richer trip detail: weather, currency, and opening-hours enrichment using the
   already-provisioned OpenWeatherMap / ExchangeRate / OpenTripMap keys.
 
-### v0.4.0: Collaboration and sharing
+### v1.2.0: Collaboration and sharing
 - Shareable public trip links.
 - Collaborative trips (invite a friend to edit).
 - Export itinerary to PDF / calendar.
 
-### v1.0.0: Production ready
+### v2.0.0: Production hardening
 - Full accessibility pass (WCAG AA) and mobile QA.
 - Automated tests (unit for the AI layer, e2e for the plan flow).
 - Observability: structured logging and error reporting.
@@ -70,7 +83,6 @@ The first upgrade pass. Focus: a healthier codebase and flexible AI.
 
 ## Known issues / tech debt
 Tracked in `docs/TECHNICAL_ROADMAP.md`. Highlights:
-- The Supabase service-role key is read from a `NEXT_PUBLIC_` variable, which
-  risks client exposure. Should move to a server-only variable.
 - Dependency audit reports several vulnerabilities inherited from the baseline.
 - Leftover `.txt` scratch files sit next to real components in `src/components`.
+- The legacy Dialogflow route still exists but is unused; it can be removed.
