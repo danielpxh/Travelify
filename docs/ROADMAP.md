@@ -12,7 +12,7 @@ While the project is pre-1.0, minor versions may include notable feature work.
 
 ## Released
 
-### v0.1.0 — Inherited baseline
+### v0.1.0: Inherited baseline
 The original Final Year Project state, largely inherited code.
 
 - Next.js 15 (App Router) + React 19 + TypeScript + Tailwind
@@ -26,7 +26,7 @@ The original Final Year Project state, largely inherited code.
 
 ## In progress
 
-### v0.2.0 — Travelify 2.0: structure, security, and multi-provider AI
+### v0.2.0: Travelify 2.0 (structure, security, and multi-provider AI)
 The first upgrade pass. Focus: a healthier codebase and flexible AI.
 
 - **Restructure:** app moved from `mproj/travelify/` to the repository root
@@ -46,7 +46,7 @@ The first upgrade pass. Focus: a healthier codebase and flexible AI.
 
 ## Planned
 
-### v0.3.0 — Trust and depth
+### v0.3.0: Trust and depth
 - Add a third AI provider (Anthropic Claude or a local Ollama option).
 - Replace the retired Dialogflow chat with an in-app AI assistant built on the
   provider abstraction, so chat honors the user's provider choice.
@@ -54,12 +54,12 @@ The first upgrade pass. Focus: a healthier codebase and flexible AI.
 - Richer trip detail: weather, currency, and opening-hours enrichment using the
   already-provisioned OpenWeatherMap / ExchangeRate / OpenTripMap keys.
 
-### v0.4.0 — Collaboration and sharing
+### v0.4.0: Collaboration and sharing
 - Shareable public trip links.
 - Collaborative trips (invite a friend to edit).
 - Export itinerary to PDF / calendar.
 
-### v1.0.0 — Production ready
+### v1.0.0: Production ready
 - Full accessibility pass (WCAG AA) and mobile QA.
 - Automated tests (unit for the AI layer, e2e for the plan flow).
 - Observability: structured logging and error reporting.

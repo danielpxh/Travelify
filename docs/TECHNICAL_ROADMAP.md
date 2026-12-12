@@ -27,10 +27,10 @@ src/
 ### AI provider abstraction (`src/lib/ai`)
 The single place the app talks to AI backends.
 
-- `types.ts` — the `AIProvider` interface, provider id union, labels, errors.
-- `gemini.ts` — Google Gemini implementation (the default).
-- `openai.ts` — OpenAI implementation.
-- `index.ts` — `getAIProvider(requested?)` factory with fallback chain:
+- `types.ts`: the `AIProvider` interface, provider id union, labels, errors.
+- `gemini.ts`: Google Gemini implementation (the default).
+- `openai.ts`: OpenAI implementation.
+- `index.ts`: `getAIProvider(requested?)` factory with fallback chain:
   `requested -> AI_DEFAULT_PROVIDER -> gemini -> any configured`.
 
 **Rule:** route handlers depend on this layer only, never on a vendor SDK
