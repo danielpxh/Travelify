@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
-import { supabaseAdmin } from '@/lib/supabase-admin';
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,8 +29,18 @@ export default function LoginPage() {
     "login"
   );
   const router = useRouter();
+  const searchParams = useSearchParams();
   const supabase = createClientComponentClient();
   const { toast } = useToast();
+
+  // When the user arrives from the password-reset email link, Supabase has
+  // established a recovery session via /auth/callback and redirected back
+  // here with ?reset=true. Switch straight into the "set new password" step.
+  useEffect(() => {
+    if (searchParams.get("reset") === "true") {
+      setMode("resetPassword");
+    }
+  }, [searchParams]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,28 +81,33 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            // Use admin client to check user
-            const { data, error: userError } = await supabaseAdmin
-                .from('users')
-                .select('id')
-                .eq('email', email)
-                .single();
-            
-            if (userError || !data) {
-                setError("No account found with this email address.");
-                return;
-            }
+            // Send a secure password-reset email. The link routes through
+            // /auth/callback (which exchanges the code for a recovery session)
+            // and then returns here with ?reset=true to collect the new password.
+            const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+                email,
+                {
+                    redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+                        "/login?reset=true"
+                    )}`,
+                }
+            );
 
-            setMode("resetPassword");
+            if (resetError) throw resetError;
+
+            // Always show the same confirmation regardless of whether the email
+            // exists, to avoid leaking which addresses have accounts.
             toast({
-                title: "Email Verified",
-                description: "Please enter your new password.",
+                title: "Check your email",
+                description:
+                    "If an account exists for this address, a password reset link has been sent.",
                 variant: "default",
             });
+            setMode("login");
         } catch (error) {
             setError((error as Error).message);
             toast({
-                title: "Email Verification Failed",
+                title: "Password Reset Failed",
                 description: (error as Error).message,
                 variant: "destructive",
             });
@@ -114,22 +128,17 @@ export default function LoginPage() {
         }
 
         try {
-            // Use admin client to update password
-            // First get the user ID
-            const { data: userData, error: userError } = await supabaseAdmin
-                .from('users')
-                .select('id')
-                .eq('email', email)
-                .single();
-            
-            if (userError || !userData) throw new Error("User not found");
-
-            const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-                userData.id,
-                { password: newPassword }
-            );
+            // The recovery session created by the email link authorizes the
+            // user to update their own password. No admin key involved.
+            const { error: updateError } = await supabase.auth.updateUser({
+                password: newPassword,
+            });
 
             if (updateError) throw updateError;
+
+            // Sign out so the temporary recovery session can't linger, then
+            // make the user log in fresh with the new password.
+            await supabase.auth.signOut();
 
             toast({
                 title: "Password Reset Successful",
@@ -140,6 +149,7 @@ export default function LoginPage() {
             setPassword("");
             setNewPassword("");
             setConfirmPassword("");
+            router.replace("/login");
         } catch (error) {
             setError((error as Error).message);
             toast({

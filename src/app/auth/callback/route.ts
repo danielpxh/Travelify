@@ -11,6 +11,11 @@ export async function GET(request: Request) {
     await supabase.auth.exchangeCodeForSession(code);
   }
 
-  // URL to redirect to after sign in process completes
-  return NextResponse.redirect(requestUrl.origin);
+  // Honor an optional `next` path (e.g. the password-reset flow needs to land
+  // on /login?reset=true). Only allow same-origin relative paths to avoid an
+  // open-redirect: reject anything that isn't a plain "/..." path.
+  const next = requestUrl.searchParams.get("next");
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+
+  return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
 }

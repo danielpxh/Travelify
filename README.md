@@ -1,4 +1,4 @@
-# Travelify // Travelify AI
+# Travelify
 
 An AI-powered travel guide web application for planning trips in Malaysia, with
 personalized prompts to enhance the user experience.

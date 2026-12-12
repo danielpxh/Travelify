@@ -14,23 +14,24 @@ let cached: SupabaseClient | null = null;
 function createAdminClient(): SupabaseClient {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  // Prefer the server-only variable. Fall back to the old NEXT_PUBLIC_ name so
-  // existing setups keep working, but that name is deprecated because it
-  // exposes the key to the client bundle. Migrate to SUPABASE_SERVICE_ROLE_KEY.
-  const supabaseServiceKey =
+  // New Supabase key scheme: the secret key (sb_secret_...) replaces the legacy
+  // service_role key. Prefer the new variable, then the legacy names. All of
+  // these are server-only and must never be prefixed with NEXT_PUBLIC_.
+  const supabaseSecretKey =
+    process.env.SUPABASE_SECRET_KEY ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl) {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL is not defined");
   }
-  if (!supabaseServiceKey) {
+  if (!supabaseSecretKey) {
     throw new Error(
-      "SUPABASE_SERVICE_ROLE_KEY is not defined (server-only service role key)"
+      "SUPABASE_SECRET_KEY is not defined (server-only Supabase secret key)"
     );
   }
 
-  return createClient(supabaseUrl, supabaseServiceKey, {
+  return createClient(supabaseUrl, supabaseSecretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
