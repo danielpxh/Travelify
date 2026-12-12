@@ -130,6 +130,30 @@ alter table public.restaurant enable row level security;
 alter table public.activity enable row level security;
 alter table public.newsletter_subscribers enable row level security;
 
+-- Auto-create the public.users row whenever an auth user is created.
+-- This runs server-side as the function owner (security definer), so it is
+-- not blocked by RLS and does not depend on a client session existing yet.
+-- The app must NOT insert into public.users from the browser at signup time
+-- (auth.uid() is null there, so the users_insert_own policy would reject it).
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.users (id, email)
+  values (new.id, new.email)
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
 -- users: a user can read and update only their own row.
 drop policy if exists users_select_own on public.users;
 create policy users_select_own on public.users

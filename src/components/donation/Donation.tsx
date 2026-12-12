@@ -1,25 +1,55 @@
 import React, { useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
+const KOFI_SCRIPT_SRC = 'https://storage.ko-fi.com/cdn/scripts/overlay-widget.js'
+
 export default function DonationPage() {
     useEffect(() => {
-        const script = document.createElement('script')
-        script.src = 'https://storage.ko-fi.com/cdn/scripts/overlay-widget.js'
-        script.async = true
-        document.body.appendChild(script)
-
-        script.onload = () => {
+        const drawWidget = () => {
+            // @ts-ignore - injected by the Ko-fi overlay script
+            if (typeof window === 'undefined' || !window.kofiWidgetOverlay) return
             // @ts-ignore
             window.kofiWidgetOverlay.draw('travelify', {
                 'type': 'floating-chat',
                 'floating-chat.donateButton.text': 'Support me',
                 'floating-chat.donateButton.background-color': '#00b9fe',
-                'floating-chat.donateButton.text-color': '#fff'
+                'floating-chat.donateButton.text-color': '#fff',
             })
         }
 
+        // The Ko-fi script declares globals at the top level, so loading it more
+        // than once throws "kofiWidgetOverlayConfig has already been declared".
+        // Reuse the existing script tag if it is already on the page (e.g. after
+        // a client-side navigation or a Strict Mode double-mount in dev).
+        const existing = document.querySelector<HTMLScriptElement>(
+            `script[src="${KOFI_SCRIPT_SRC}"]`
+        )
+
+        if (existing) {
+            // @ts-ignore
+            if (window.kofiWidgetOverlay) {
+                drawWidget()
+            } else {
+                existing.addEventListener('load', drawWidget, { once: true })
+            }
+        } else {
+            const script = document.createElement('script')
+            script.src = KOFI_SCRIPT_SRC
+            script.async = true
+            script.addEventListener('load', drawWidget, { once: true })
+            document.body.appendChild(script)
+        }
+
+        // The floating button must only appear on this page. The Ko-fi script
+        // globals cannot be cleanly re-declared, so we keep the <script> but
+        // remove the rendered widget DOM when leaving /donate. It is re-drawn
+        // by drawWidget() the next time this page mounts.
         return () => {
-            document.body.removeChild(script)
+            document
+                .querySelectorAll(
+                    '#kofi-widget-overlay, .floatingchat-container-wrap, .floatingchat-container-wrap-mobi, .floating-chat-kofi-popup-iframe'
+                )
+                .forEach((el) => el.remove())
         }
     }, [])
 
@@ -42,9 +72,17 @@ export default function DonationPage() {
                     </p>
                     <p className="font-semibold">
                         Click the &quot;Support me&quot; button in the bottom left corner to make a donation through Ko-fi.
-                        Or <a href="https://ko-fi.com/travelify" target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">here</a>!<div className="
-                        "></div>
-                        <br></br>
+                        Or{" "}
+                        <a
+                            href="https://ko-fi.com/travelify"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-500 underline"
+                        >
+                            here
+                        </a>
+                        !
+                        <br />
                         Once again, thank you for your generosity!
                     </p>
                 </CardContent>

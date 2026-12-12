@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { motion } from 'framer-motion'
 import { Loader2 } from "lucide-react"
 import React from 'react'
-import CryptoJS from 'crypto-js'
+import { isRateLimitError, RATE_LIMIT_MESSAGE } from '@/lib/utils'
 
 export default function SignUpPage() {
     const [email, setEmail] = useState('')
@@ -43,41 +43,19 @@ export default function SignUpPage() {
                 throw new Error("Failed to create user account");
             }
 
-            // Hash the password
-            const hashedPassword = CryptoJS.SHA256(password).toString(CryptoJS.enc.Hex);
-
-            // Insert into users table with a delay to ensure auth is completed
-            await new Promise(resolve => setTimeout(resolve, 1000));
-
-            const { error: insertError } = await supabase
-                .from('users')
-                .insert([
-                    {
-                        id: authData.user.id,
-                        email: authData.user.email,
-                        password: hashedPassword,
-                        created_at: new Date().toISOString()
-                    }
-                ])
-                .single();
-
-            if (insertError) {
-                console.error('Insert error:', insertError);
-                // If the error is not a duplicate key error, throw it
-                if (insertError.code !== '23505') {
-                    throw insertError;
-                }
-            }
+            // The matching public.users row is created server-side by the
+            // on_auth_user_created trigger (see supabase/schema.sql), so there
+            // is no client-side insert here. Inserting from the browser fails
+            // RLS because no session exists yet right after signUp.
 
             router.push('/login');
 
         } catch (error: any) {
             console.error('Signup error:', error);
-            setError(error.message || 'An unexpected error occurred during sign up');
-            
-            // If we failed, attempt to clean up the auth user
-            if (error.message !== "User already exists. Please log in.") {
-                await supabase.auth.signOut();
+            if (isRateLimitError(error)) {
+                setError(RATE_LIMIT_MESSAGE);
+            } else {
+                setError(error.message || 'An unexpected error occurred during sign up');
             }
         } finally {
             setIsLoading(false);

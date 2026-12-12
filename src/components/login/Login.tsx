@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toaster";
+import { isRateLimitError, RATE_LIMIT_MESSAGE } from "@/lib/utils";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -105,10 +106,13 @@ export default function LoginPage() {
             });
             setMode("login");
         } catch (error) {
-            setError((error as Error).message);
+            const message = isRateLimitError(error)
+                ? RATE_LIMIT_MESSAGE
+                : (error as Error).message;
+            setError(message);
             toast({
                 title: "Password Reset Failed",
-                description: (error as Error).message,
+                description: message,
                 variant: "destructive",
             });
         } finally {
@@ -151,10 +155,13 @@ export default function LoginPage() {
             setConfirmPassword("");
             router.replace("/login");
         } catch (error) {
-            setError((error as Error).message);
+            const message = isRateLimitError(error)
+                ? RATE_LIMIT_MESSAGE
+                : (error as Error).message;
+            setError(message);
             toast({
                 title: "Password Reset Failed",
-                description: (error as Error).message,
+                description: message,
                 variant: "destructive",
             });
         } finally {
