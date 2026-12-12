@@ -1,30 +1,15 @@
-import { Poppins } from "next/font/google"
-import "../globals.css"
-import { ThemeProvider } from "next-themes"
+import type { Metadata } from "next";
 
-const poppins = Poppins({
-    subsets: ['latin'],
-    display: 'swap',
-    variable: '--font-poppins',
-    weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900']
-})
+export const metadata: Metadata = {
+  title: "My Settings | Travelify",
+  description:
+    "Travelify is a simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand.",
+};
 
-export default function RootLayout({
-    children,
+export default function SettingsLayout({
+  children,
 }: {
-    children: React.ReactNode
+  children: React.ReactNode;
 }) {
-    return (
-        <html lang="en" className={`${poppins.variable} font-sans`} suppressHydrationWarning>
-            <head>
-                <title>My Settings | Travelify</title>
-                <meta name="description" content="Travelify is a simple and user-friendly AI-powered travel assistant that helps you plan your trips beforehand." />
-            </head>
-            <body className="flex flex-col min-h-screen bg-background text-foreground" suppressHydrationWarning>
-                <ThemeProvider>
-                    {children}
-                </ThemeProvider>
-            </body>
-        </html>
-    )
+  return <>{children}</>;
 }

@@ -21,7 +21,6 @@ export default function Footer({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
-  const currentYear = new Date().getFullYear()
   const [user, setUser] = useState<User | null>(null)
   const router = useRouter();
   const supabase = createClientComponentClient();
@@ -168,7 +167,7 @@ export default function Footer({ isLoggedIn }: { isLoggedIn: boolean }) {
           <div className="mt-8 pt-8 border-t border-zinc-700">
             <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
               <div className="text-sm">
-                © {currentYear} Travelify. All rights reserved.
+                © 2025–2026 Travelify. All rights reserved.
               </div>
               <div className="flex space-x-4">
                 <Link

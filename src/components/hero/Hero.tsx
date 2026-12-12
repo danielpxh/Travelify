@@ -109,7 +109,7 @@ export default function Hero() {
                                     <step.icon className="h-6 w-6" />
                                 </div>
                                 <div className="mb-2 flex items-center gap-2">
-                                    <span className="text-sm font-bold text-accent">{index + 1}</span>
+                                    <span className="text-sm font-bold text-accent">{index + 1})</span>
                                     <h3 className="text-xl font-semibold">{step.title}</h3>
                                 </div>
                                 <p className="text-muted-foreground">{step.description}</p>
