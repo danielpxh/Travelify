@@ -6,7 +6,9 @@ import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Card,
   CardHeader,
@@ -19,6 +21,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toaster";
 import { isRateLimitError, RATE_LIMIT_MESSAGE } from "@/lib/utils";
 
+// localStorage keys for the "remember me" preference.
+const REMEMBER_FLAG_KEY = "travelify.rememberMe";
+const REMEMBER_EMAIL_KEY = "travelify.rememberedEmail";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +32,7 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [mode, setMode] = useState<"login" | "resetEmail" | "resetPassword">(
     "login"
   );
@@ -43,6 +50,20 @@ export default function LoginPage() {
     }
   }, [searchParams]);
 
+  // Restore the "remember me" choice and pre-fill the saved email on return.
+  useEffect(() => {
+    try {
+      const remembered = localStorage.getItem(REMEMBER_FLAG_KEY) === "true";
+      if (remembered) {
+        setRememberMe(true);
+        const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+        if (savedEmail) setEmail(savedEmail);
+      }
+    } catch {
+      // localStorage may be unavailable (private mode); ignore.
+    }
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -55,6 +76,19 @@ export default function LoginPage() {
       });
 
       if (error) throw error;
+
+      // Persist the "remember me" choice so the email is pre-filled next time.
+      try {
+        if (rememberMe) {
+          localStorage.setItem(REMEMBER_FLAG_KEY, "true");
+          localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+        } else {
+          localStorage.removeItem(REMEMBER_FLAG_KEY);
+          localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
 
       toast({
         title: "Login Successful",
@@ -217,25 +251,40 @@ export default function LoginPage() {
                 />
               </div>
               {mode === "login" && (
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
+                <>
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="password">Password</Label>
+                    <PasswordInput
+                      id="password"
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="rememberMe"
+                        checked={rememberMe}
+                        onCheckedChange={setRememberMe}
+                      />
+                      <Label
+                        htmlFor="rememberMe"
+                        className="cursor-pointer text-sm font-normal text-muted-foreground"
+                      >
+                        Remember me
+                      </Label>
+                    </div>
+                  </div>
+                </>
               )}
               {mode === "resetPassword" && (
                 <>
                   <div className="flex flex-col space-y-1.5">
                     <Label htmlFor="newPassword">New Password</Label>
-                    <Input
+                    <PasswordInput
                       id="newPassword"
-                      type="password"
                       placeholder="Enter your new password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -246,9 +295,8 @@ export default function LoginPage() {
                     <Label htmlFor="confirmPassword">
                       Confirm New Password
                     </Label>
-                    <Input
+                    <PasswordInput
                       id="confirmPassword"
-                      type="password"
                       placeholder="Confirm your new password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
