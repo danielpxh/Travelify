@@ -6,7 +6,7 @@ import TripNotFound from "@/components/TripNotFound";
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
 
-const Trip = async ({ params }: { params: { slug: string } }) => {
+const Trip = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
   const supabase = createServerComponentClient({ cookies });

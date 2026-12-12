@@ -31,6 +31,10 @@ export default function TipsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [provider, setProvider] = useState("gemini");
+  const [answeredBy, setAnsweredBy] = useState<{
+    provider: string;
+    model: string;
+  } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +60,9 @@ export default function TipsPage() {
 
       setAiResponse(data.text);
       setResponseImages(data.images || []);
+      if (data.provider) {
+        setAnsweredBy({ provider: data.provider, model: data.model });
+      }
     } catch (error) {
       console.error("Error getting AI response:", error);
       if (error instanceof Error) {
@@ -107,9 +114,16 @@ export default function TipsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 p-4 py-8 md:py-10">
-      <h1 className="text-3xl font-bold text-center mb-6">
-        Malaysian Travel Guide
-      </h1>
+      <Card className="border-0 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-3xl md:text-4xl font-bold">
+            Malaysian Travel Guide
+          </CardTitle>
+          <CardDescription className="text-base text-white/80">
+            Local, AI-powered tips for every corner of Malaysia
+          </CardDescription>
+        </CardHeader>
+      </Card>
 
       <Card className="border-2">
         <CardHeader>
@@ -146,6 +160,13 @@ export default function TipsPage() {
 
           {aiResponse && (
             <div className="space-y-4">
+              {answeredBy && (
+                <div className="flex justify-end">
+                  <Badge variant="secondary" className="text-xs">
+                    Answered by {answeredBy.provider} · {answeredBy.model}
+                  </Badge>
+                </div>
+              )}
               <ScrollArea className="h-[300px] rounded-md border p-4">
                 <div className="whitespace-pre-line">{aiResponse}</div>
               </ScrollArea>
