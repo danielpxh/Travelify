@@ -26,10 +26,22 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
+.env
 .env*.local
+!.env.example
+
+# secrets / credentials (never commit)
+secret.txt
+*.secret
 
 # vercel
 .vercel
+
+# JetBrains IDE
+.idea/
+
+# Kiro custom agents (per request: keep agents out of version control)
+.kiro/agents/
 
 # typescript
 *.tsbuildinfo
