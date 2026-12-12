@@ -23,6 +23,7 @@ import { isUserAuthenticated } from "@/lib/auth";
 
 const navItems = [
     { href: '/', label: 'Home' },
+    { href: '/tips', label: 'Tips' },
     { href: '/aboutus', label: 'About' },
     { href: '/contactus', label: 'Contact' },
     { href: '/donate', label: 'Donate' },
@@ -38,6 +39,7 @@ export default function NavigationBar() {
     const { theme, setTheme, systemTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
     const [user, setUser] = useState<User | null>(null)
+    const [displayName, setDisplayName] = useState<string>("")
     const router = useRouter()
     const supabase = createClientComponentClient()
 
@@ -51,14 +53,33 @@ export default function NavigationBar() {
             setTheme(prefersDark ? 'dark' : 'light')
         }
 
+        // Load the user's preferred greeting name: first name, else the first
+        // word of a custom display name, else the email local-part.
+        const loadDisplayName = async (u: User | null) => {
+            if (!u) { setDisplayName(""); return }
+            const { data } = await supabase
+                .from('users')
+                .select('first_name, full_name')
+                .eq('id', u.id)
+                .single()
+            const name =
+                data?.first_name?.trim() ||
+                data?.full_name?.trim()?.split(' ')[0] ||
+                u.email?.split('@')[0] ||
+                ""
+            setDisplayName(name)
+        }
+
         const getUser = async () => {
             const { data: { user } } = await supabase.auth.getUser()
             setUser(user)
+            loadDisplayName(user)
         }
         getUser()
 
         const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
             setUser(session?.user ?? null)
+            loadDisplayName(session?.user ?? null)
         })
 
         return () => {
@@ -137,7 +158,9 @@ export default function NavigationBar() {
                             <DropdownMenuContent className="w-56" align="end" forceMount>
                                 <DropdownMenuLabel className="font-normal">
                                     <div className="flex flex-col space-y-1">
-                                        <p className="text-sm font-medium leading-none">{user.email}</p>
+                                        <p className="text-sm font-medium leading-none">
+                                            {displayName ? `Welcome, ${displayName}` : "Welcome"}
+                                        </p>
                                         <p className="text-xs leading-none text-muted-foreground">
                                             {user.email}
                                         </p>

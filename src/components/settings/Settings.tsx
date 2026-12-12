@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast"
 
 interface UserDetails {
     id: string;
+    first_name: string;
+    last_name: string;
     full_name: string;
     date_of_birth: string;
     phone_number: string;
@@ -23,6 +25,8 @@ export default function SettingsPage() {
     const [user, setUser] = useState<User | null>(null)
     const [userDetails, setUserDetails] = useState<UserDetails>({
         id: '',
+        first_name: '',
+        last_name: '',
         full_name: '',
         date_of_birth: '',
         phone_number: '',
@@ -40,16 +44,24 @@ export default function SettingsPage() {
             setUser(user)
 
             if (user) {
-                const { data, error } = await supabase
-                    .from('users_details')
+                // Reads from the `users` table (matches supabase/schema.sql).
+                const { data } = await supabase
+                    .from('users')
                     .select('*')
                     .eq('id', user.id)
                     .single()
 
                 if (data) {
-                    setUserDetails(data)
+                    setUserDetails({
+                        id: data.id ?? user.id,
+                        first_name: data.first_name ?? '',
+                        last_name: data.last_name ?? '',
+                        full_name: data.full_name ?? '',
+                        date_of_birth: data.date_of_birth ?? '',
+                        phone_number: data.phone_number ?? '',
+                        address: data.address ?? '',
+                    })
                 } else {
-                    // If no details exist, set the id
                     setUserDetails(prev => ({ ...prev, id: user.id }))
                 }
             }
@@ -61,14 +73,38 @@ export default function SettingsPage() {
 
     const updateProfile = async (event: React.FormEvent) => {
         event.preventDefault()
-        setUpdating(true)
 
         if (!user) return
 
+        // First and last name are required.
+        if (!userDetails.first_name.trim() || !userDetails.last_name.trim()) {
+            toast({
+                title: "Name required",
+                description: "Please enter both your first and last name.",
+                variant: "destructive",
+            })
+            return
+        }
+
+        setUpdating(true)
+
+        // If the user didn't set a custom full name, derive it from first + last.
+        const resolvedFullName =
+            userDetails.full_name.trim() ||
+            `${userDetails.first_name.trim()} ${userDetails.last_name.trim()}`.trim()
+
+        // The `users` table requires email NOT NULL, so include it on upsert.
         const { error } = await supabase
-            .from('users_details')
+            .from('users')
             .upsert({
-                ...userDetails
+                id: user.id,
+                email: user.email,
+                first_name: userDetails.first_name.trim(),
+                last_name: userDetails.last_name.trim(),
+                full_name: resolvedFullName,
+                date_of_birth: userDetails.date_of_birth || null,
+                phone_number: userDetails.phone_number || null,
+                address: userDetails.address || null,
             })
 
         if (error) {
@@ -79,6 +115,7 @@ export default function SettingsPage() {
                 variant: "destructive",
             })
         } else {
+            setUserDetails(prev => ({ ...prev, full_name: resolvedFullName }))
             toast({
                 title: "Success",
                 description: "Your profile has been updated.",
@@ -119,15 +156,49 @@ export default function SettingsPage() {
                             <Label htmlFor="email">Email</Label>
                             <Input id="email" type="email" value={user.email || ''} disabled />
                         </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <Label htmlFor="first_name">
+                                    First Name <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="first_name"
+                                    name="first_name"
+                                    type="text"
+                                    placeholder="Daniel"
+                                    value={userDetails.first_name}
+                                    onChange={handleInputChange}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="last_name">
+                                    Last Name <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id="last_name"
+                                    name="last_name"
+                                    type="text"
+                                    placeholder="Poh"
+                                    value={userDetails.last_name}
+                                    onChange={handleInputChange}
+                                    required
+                                />
+                            </div>
+                        </div>
                         <div>
-                            <Label htmlFor="full_name">Full Name</Label>
+                            <Label htmlFor="full_name">Display Name (optional)</Label>
                             <Input
                                 id="full_name"
                                 name="full_name"
                                 type="text"
+                                placeholder="Leave blank to use your first + last name"
                                 value={userDetails.full_name}
                                 onChange={handleInputChange}
                             />
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                How you&apos;ll be greeted. We greet you by your first name by default.
+                            </p>
                         </div>
                         <div>
                             <Label htmlFor="date_of_birth">Date of Birth</Label>

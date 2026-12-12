@@ -100,6 +100,10 @@ const config = {
   				'50%': {
   					boxShadow: '0 0 0 8px var(--pulse-color)'
   				}
+  			},
+  			'loading-bar': {
+  				'0%': { transform: 'translateX(-100%)' },
+  				'100%': { transform: 'translateX(400%)' }
   			}
   		},
   		animation: {
@@ -107,7 +111,8 @@ const config = {
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			'border-beam': 'border-beam calc(var(--duration)*1s) infinite linear',
   			rainbow: 'rainbow var(--speed, 2s) infinite linear',
-  			pulse: 'pulse var(--duration) ease-out infinite'
+  			pulse: 'pulse var(--duration) ease-out infinite',
+  			'loading-bar': 'loading-bar 1.1s ease-in-out infinite'
   		}
   	}
   },

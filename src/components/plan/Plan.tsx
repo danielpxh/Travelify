@@ -158,6 +158,7 @@ const formSchema = z.object({
     ),
   budget: z.enum(["Budget", "Moderate", "Luxury"]),
   travelingWith: z.enum(["Solo", "Couple", "Family", "Friends"]),
+  pace: z.enum(["Relaxed", "Balanced", "Packed"]),
   activities: z
     .array(
       z.enum(["Sight seeing", "Adventure", "Cultural experiences", "Nightlife"])
@@ -187,6 +188,7 @@ export default function Plan() {
       },
       budget: undefined,
       travelingWith: undefined,
+      pace: "Balanced",
       activities: [],
       foodPreferences: [],
       interests: "",
@@ -264,7 +266,7 @@ export default function Plan() {
 
   return (
     <div className="container mx-auto p-4 space-y-8 py-4 md:py-6">
-      <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+      <Card className="border-0 brand-gradient text-white shadow-lg">
         <CardHeader>
           <CardTitle className="text-4xl font-bold">
             Plan Your Malaysian Adventure
@@ -547,6 +549,40 @@ export default function Plan() {
                         }}
                       />
                     </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="pace"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Trip pace</FormLabel>
+                    <div className="grid grid-cols-3 gap-4">
+                      <OptionCard
+                        icon={FaUser}
+                        label="Relaxed"
+                        isSelected={field.value === "Relaxed"}
+                        onClick={() => field.onChange("Relaxed")}
+                      />
+                      <OptionCard
+                        icon={FaCamera}
+                        label="Balanced"
+                        isSelected={field.value === "Balanced"}
+                        onClick={() => field.onChange("Balanced")}
+                      />
+                      <OptionCard
+                        icon={FaMountain}
+                        label="Packed"
+                        isSelected={field.value === "Packed"}
+                        onClick={() => field.onChange("Packed")}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Relaxed = fewer stops per day, Packed = see as much as possible.
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}

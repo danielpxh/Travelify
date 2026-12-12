@@ -93,8 +93,20 @@ export async function POST(req: Request) {
       foodPreferences,
       interests,
       mustSeeDestinations,
+      pace, // Relaxed | Balanced | Packed (optional; defaults to Balanced)
       provider, // optional user-selected AI provider; defaults to Gemini
     } = body;
+
+    // Translate the chosen pace into concrete guidance for the model.
+    const paceGuidance: Record<string, string> = {
+      Relaxed:
+        "Keep each day light: about 1 place, 1 activity, and 1-2 restaurants. Leave breathing room.",
+      Balanced:
+        "A comfortable mix: about 2 places, 1-2 activities, and 2 restaurants per day.",
+      Packed:
+        "Fit in as much as reasonable: 3+ places, 2-3 activities, and 2-3 restaurants per day.",
+    };
+    const resolvedPace = pace && paceGuidance[pace] ? pace : "Balanced";
 
     const tripDuration = differenceInDays(
       new Date(dateRange.to),
@@ -107,6 +119,7 @@ export async function POST(req: Request) {
 - To: ${to}
 - Budget: ${budget}
 - Travelers: ${travelingWith}
+- Pace: ${resolvedPace} (${paceGuidance[resolvedPace]})
 - Activities: ${activities.join(", ")}
 - Food: ${foodPreferences.join(", ")}${
       interests ? `\n- Other interests: ${interests}` : ""
@@ -126,6 +139,7 @@ IMPORTANT: The more detailed and realistic the itinerary, the better.
 IMPORTANT: More places, restaurants, and activities are welcome depending on the budget type (Budget, Moderate, Luxury).
 Try to include a variety of activities and food options.
 IMPORTANT: The itinerary should be suitable for the travelers and the budget type.
+IMPORTANT: Match the requested pace (${resolvedPace}): ${paceGuidance[resolvedPace]}
 ${interests ? "Weave in the traveler's stated interests where it fits.\n" : ""}${
       mustSeeDestinations
         ? "Make sure the listed must-see destinations appear in the plan.\n"

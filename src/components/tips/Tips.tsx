@@ -114,7 +114,7 @@ export default function TipsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 p-4 py-8 md:py-10">
-      <Card className="border-0 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg">
+      <Card className="border-0 brand-gradient text-white shadow-lg">
         <CardHeader>
           <CardTitle className="text-3xl md:text-4xl font-bold">
             Malaysian Travel Guide

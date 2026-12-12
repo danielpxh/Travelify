@@ -28,12 +28,19 @@ create table if not exists public.users (
   -- Supabase Auth already handles real password security; this column just
   -- mirrors the old behavior and is not used for authentication.
   password      text,
+  first_name    text,
+  last_name     text,
   full_name     text,
   date_of_birth date,
   phone_number  text,
   address       text,
   created_at    timestamptz not null default now()
 );
+
+-- If the table already existed from an earlier version, add the new name
+-- columns. Safe to run repeatedly.
+alter table public.users add column if not exists first_name text;
+alter table public.users add column if not exists last_name text;
 
 -- -----------------------------------------------------------------------------
 -- trip

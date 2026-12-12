@@ -5,7 +5,6 @@ import { Facebook, Twitter, Instagram, Linkedin, Mail } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { Toaster } from "@/components/ui/toaster"
 import React, { useEffect, useState } from "react";
 import { isUserAuthenticated } from "@/lib/auth";
 import { User } from "@supabase/supabase-js";
@@ -206,7 +205,6 @@ export default function Footer({ isLoggedIn }: { isLoggedIn: boolean }) {
           </div>
         </div>
       </footer>
-      <Toaster />
     </>
   );
 }

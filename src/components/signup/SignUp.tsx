@@ -12,6 +12,7 @@ import { motion } from 'framer-motion'
 import { Loader2 } from "lucide-react"
 import React from 'react'
 import { isRateLimitError, RATE_LIMIT_MESSAGE } from '@/lib/utils'
+import { toast } from '@/hooks/use-toast'
 
 export default function SignUpPage() {
     const [email, setEmail] = useState('')
@@ -48,7 +49,18 @@ export default function SignUpPage() {
             // is no client-side insert here. Inserting from the browser fails
             // RLS because no session exists yet right after signUp.
 
-            router.push('/login');
+            // Tell the user to confirm their email. With email confirmation on,
+            // Supabase returns a user but no active session until they verify.
+            toast({
+                title: "Account created — check your email ✉️",
+                description:
+                    "We've sent a confirmation link to " +
+                    email +
+                    ". Verify your email to activate your account, then log in.",
+            });
+
+            // Give the toast a moment to show before navigating to login.
+            setTimeout(() => router.push('/login'), 1200);
 
         } catch (error: any) {
             console.error('Signup error:', error);
