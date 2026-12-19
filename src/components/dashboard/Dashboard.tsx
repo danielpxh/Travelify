@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
 
 interface UserDetails {
+    first_name?: string | null;
     full_name: string | null;
     date_of_birth: string | null;
     phone_number: string | null;
@@ -63,7 +64,7 @@ export default function DashboardPage() {
             <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-1">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Welcome back, {userDetails?.full_name || user.email}!</CardTitle>
+                        <CardTitle>Welcome back, {userDetails?.first_name?.trim() || userDetails?.full_name?.split(" ")[0] || user.email?.split("@")[0]}!</CardTitle>
                     </CardHeader>
                 </Card>
                 <Card>

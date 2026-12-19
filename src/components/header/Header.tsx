@@ -25,7 +25,6 @@ const navItems = [
     { href: '/', label: 'Home' },
     { href: '/tips', label: 'Tips' },
     { href: '/aboutus', label: 'About' },
-    { href: '/contactus', label: 'Contact' },
     { href: '/donate', label: 'Donate' },
 ]
 
@@ -33,6 +32,8 @@ const authNavItems = [
     { href: '/plan', label: 'Planner' },
     { href: '/trips', label: 'Trips' },
 ]
+
+const contactItem = { href: "/contactus", label: "Contact" }
 
 export default function NavigationBar() {
     const [isOpen, setIsOpen] = useState(false)
@@ -128,7 +129,7 @@ export default function NavigationBar() {
                             {item.label}
                         </Link>
                     ))}
-                    {user && authNavItems.map((item) => (
+                    {[...(user ? authNavItems : []), contactItem].map((item) => (
                         <Link
                             key={item.href}
                             href={item.href}
@@ -159,10 +160,7 @@ export default function NavigationBar() {
                                 <DropdownMenuLabel className="font-normal">
                                     <div className="flex flex-col space-y-1">
                                         <p className="text-sm font-medium leading-none">
-                                            {displayName ? `Welcome, ${displayName}` : "Welcome"}
-                                        </p>
-                                        <p className="text-xs leading-none text-muted-foreground">
-                                            {user.email}
+                                            {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
                                         </p>
                                     </div>
                                 </DropdownMenuLabel>
@@ -209,7 +207,7 @@ export default function NavigationBar() {
                                     {item.label}
                                 </Link>
                             ))}
-                            {user && authNavItems.map((item) => (
+                            {[...(user ? authNavItems : []), contactItem].map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}

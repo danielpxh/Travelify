@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAIProvider } from "@/lib/ai";
+import { mentionsMalaysia, MALAYSIA_ONLY_MESSAGE } from "@/lib/malaysia";
 
 // Helper function to fetch related images from an external API
 const fetchRelatedImages = async (location: string) => {
@@ -58,10 +59,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const isRelatedToMalaysia = await isLocationInMalaysia(prompt);
+    const isRelatedToMalaysia =
+      mentionsMalaysia(prompt) || (await isLocationInMalaysia(prompt));
     if (!isRelatedToMalaysia) {
       return NextResponse.json(
-        { error: "Prompt must be related to Malaysia" },
+        { error: MALAYSIA_ONLY_MESSAGE },
         { status: 400 }
       );
     }

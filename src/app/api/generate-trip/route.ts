@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
 import { getAIProvider } from "@/lib/ai";
+import { mentionsMalaysia, MALAYSIA_ONLY_MESSAGE } from "@/lib/malaysia";
 
 // Helper function to clean and parse JSON response
 const parseAIResponse = (text: string) => {
@@ -96,6 +97,14 @@ export async function POST(req: Request) {
       pace, // Relaxed | Balanced | Packed (optional; defaults to Balanced)
       provider, // optional user-selected AI provider; defaults to Gemini
     } = body;
+
+    // Malaysia-only rule, enforced on the server too (the form check can be bypassed).
+    if (!mentionsMalaysia(String(from ?? "")) || !mentionsMalaysia(String(to ?? ""))) {
+      return NextResponse.json(
+        { success: false, error: MALAYSIA_ONLY_MESSAGE },
+        { status: 400 }
+      );
+    }
 
     // Translate the chosen pace into concrete guidance for the model.
     const paceGuidance: Record<string, string> = {

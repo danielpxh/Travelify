@@ -52,75 +52,29 @@ import { OptionCard } from "@/components/OptionCard";
 import { RainbowButton } from "@/components/ui/rainbow-button";
 import { TripPlanningLoadingList } from "@/components/TripPlanningLoadingList";
 import { toast } from "@/hooks/use-toast";
+import {
+  MALAYSIA_FEDERAL_TERRITORIES,
+  MALAYSIA_STATES,
+  mentionsMalaysia,
+} from "@/lib/malaysia";
 import { useRouter } from "next/navigation";
 import { ClipLoader } from "react-spinners";
 
 // Comprehensive list of Malaysian locations
 const malaysianLocations = {
-  states: [
-    "Johor",
-    "Kedah",
-    "Kelantan",
-    "Melaka",
-    "Negeri Sembilan",
-    "Pahang",
-    "Perak",
-    "Perlis",
-    "Penang", 
-    "Sabah",
-    "Sarawak",
-    "Selangor",
-    "Terengganu",
-  ],
-  federalTerritories: ["Kuala Lumpur", "Putrajaya", "Labuan"],
-  // majorCities: [
-  //   "Alor Setar",
-  //   "George Town",
-  //   "Ipoh",
-  //   "Iskandar Puteri",
-  //   "Johor Bahru",
-  //   "Kota Bharu",
-  //   "Kota Kinabalu",
-  //   "Kuching",
-  //   "Malacca City",
-  //   "Miri",
-  //   "Petaling Jaya",
-  //   "Shah Alam",
-  //   "Subang Jaya",
-  // ],
-  // touristDestinations: [
-  //   "Batu Caves",
-  //   "Cameron Highlands",
-  //   "Genting Highlands",
-  //   "Kinabalu Park",
-  //   "Langkawi",
-  //   "Mulu Caves",
-  //   "Pangkor Island",
-  //   "Perhentian Islands",
-  //   "Petronas Towers",
-  //   "Redang Island",
-  //   "Sepang",
-  //   "Taman Negara",
-  //   "Tioman Island",
-  // ],
+  states: MALAYSIA_STATES,
+  federalTerritories: MALAYSIA_FEDERAL_TERRITORIES,
 };
 
-// Helper function to check if a location is Malaysia-related
-const isMalaysianLocation = (location: string): boolean => {
-  const searchTerm = location.toLowerCase().trim();
+// Every state and federal territory, offered as suggestions for From/To.
+const allPlaceOptions = [
+  ...malaysianLocations.states,
+  ...malaysianLocations.federalTerritories,
+];
 
-  // Check if the location contains "Malaysia" directly
-  if (searchTerm.includes("malaysia")) return true;
-
-  // Check against all location categories
-  return Object.values(malaysianLocations).some((category) =>
-    category.some(
-      (place) =>
-        searchTerm.includes(place.toLowerCase()) ||
-        place.toLowerCase().includes(searchTerm)
-    )
-  );
-};
+// Rules live in src/lib/malaysia.ts (see RULES.md).
+const isMalaysianLocation = (location: string): boolean =>
+  mentionsMalaysia(location);
 
 // Custom error messages
 const locationErrorMessage =
@@ -307,7 +261,7 @@ export default function Plan() {
                             list="fromLocations"
                           />
                           <datalist id="fromLocations">
-                            {suggestions.map((suggestion, index) => (
+                            {allPlaceOptions.map((suggestion, index) => (
                               <option key={index} value={suggestion} />
                             ))}
                           </datalist>
@@ -337,7 +291,7 @@ export default function Plan() {
                             list="toLocations"
                           />
                           <datalist id="toLocations">
-                            {suggestions.map((suggestion, index) => (
+                            {allPlaceOptions.map((suggestion, index) => (
                               <option key={index} value={suggestion} />
                             ))}
                           </datalist>
