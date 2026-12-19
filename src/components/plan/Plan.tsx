@@ -49,7 +49,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { OptionCard } from "@/components/OptionCard";
-import { AIProviderSelect } from "@/components/ai/AIProviderSelect";
 import { RainbowButton } from "@/components/ui/rainbow-button";
 import { TripPlanningLoadingList } from "@/components/TripPlanningLoadingList";
 import { toast } from "@/hooks/use-toast";
@@ -174,7 +173,6 @@ const formSchema = z.object({
 export default function Plan() {
   const [isLoading, setIsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [provider, setProvider] = useState("gemini");
   const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -238,7 +236,7 @@ export default function Plan() {
       const response = await fetch("/api/generate-trip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, provider }),
+        body: JSON.stringify(values),
       });
 
       if (!response.ok) throw new Error("Failed to generate trip");
@@ -625,9 +623,6 @@ export default function Plan() {
               />
 
               <div className="flex flex-col items-center gap-4">
-                <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2">
-                  <AIProviderSelect value={provider} onChange={setProvider} />
-                </div>
                 <RainbowButton type="submit" disabled={isLoading}>
                   {isLoading ? (
                     <>

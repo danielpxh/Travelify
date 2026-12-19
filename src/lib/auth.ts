@@ -7,7 +7,36 @@ const supabasePublishableKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
 const supabase = createClient(supabaseUrl, supabasePublishableKey);
 
-export async function isUserAuthenticated() {
+// Login-check cache. A successful result is reused for AUTH_CACHE_TTL_MS, then
+// checked again. Logged-out and failed results are never kept.
+const AUTH_CACHE_TTL_MS = 60_000;
+let authCache: { promise: Promise<boolean>; expiresAt: number } | null = null;
+
+// Clear the cache whenever Supabase reports a sign-in, sign-out or token change.
+supabase.auth.onAuthStateChange(() => {
+  authCache = null;
+});
+
+// Shares one in-flight check across Header, Footer and each page, so a page
+// navigation does not repeat the Supabase round trips.
+export function isUserAuthenticated(): Promise<boolean> {
+  if (authCache && Date.now() < authCache.expiresAt) {
+    return authCache.promise;
+  }
+
+  const promise = checkUserAuthenticated().then((isLoggedIn) => {
+    // Do not keep a logged-out or failed result; check again next time.
+    if (!isLoggedIn && authCache?.promise === promise) {
+      authCache = null;
+    }
+    return isLoggedIn;
+  });
+
+  authCache = { promise, expiresAt: Date.now() + AUTH_CACHE_TTL_MS };
+  return promise;
+}
+
+async function checkUserAuthenticated(): Promise<boolean> {
   try {
     const {
       data: { user },

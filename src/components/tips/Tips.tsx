@@ -21,7 +21,6 @@ import {
 } from "react-icons/fa";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AIProviderSelect } from "@/components/ai/AIProviderSelect";
 import Image from "next/image";
 
 export default function TipsPage() {
@@ -30,7 +29,6 @@ export default function TipsPage() {
   const [responseImages, setResponseImages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [provider, setProvider] = useState("gemini");
   const [answeredBy, setAnsweredBy] = useState<{
     provider: string;
     model: string;
@@ -50,7 +48,7 @@ export default function TipsPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ prompt: query, provider }),
+        body: JSON.stringify({ prompt: query }),
       });
 
       const data = await response.json();
@@ -141,7 +139,6 @@ export default function TipsPage() {
               className="h-12"
             />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <AIProviderSelect value={provider} onChange={setProvider} />
               <Button
                 type="submit"
                 disabled={isLoading}

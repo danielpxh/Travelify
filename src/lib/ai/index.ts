@@ -60,33 +60,8 @@ export function getConfiguredProviders(): AIProviderId[] {
  * Falls back through env default -> Gemini -> any configured provider.
  * Throws only if no provider is configured at all.
  */
-export function getAIProvider(requested?: unknown): AIProvider {
-  const candidates: AIProviderId[] = [];
-
-  const requestedId = normalizeProviderId(requested);
-  if (requestedId) candidates.push(requestedId);
-
-  const envDefault = normalizeProviderId(process.env.AI_DEFAULT_PROVIDER);
-  if (envDefault) candidates.push(envDefault);
-
-  candidates.push(DEFAULT_PROVIDER);
-
-  // De-duplicate while preserving order.
-  const ordered = [...new Set(candidates)];
-
-  for (const id of ordered) {
-    try {
-      return instantiate(id);
-    } catch {
-      // not configured; try the next candidate
-    }
-  }
-
-  // Last resort: any configured provider at all.
-  const configured = getConfiguredProviders();
-  if (configured.length > 0) return instantiate(configured[0]);
-
-  throw new Error(
-    "No AI provider is configured. Set GEMINI_API_KEY (default) or OPENAI_API_KEY."
-  );
+export function getAIProvider(_requested?: unknown): AIProvider {
+  // Travelify runs on Gemini only. The provider argument is ignored so that
+  // every AI feature (Planner, Tips, Chat) behaves the same way.
+  return instantiate(DEFAULT_PROVIDER);
 }

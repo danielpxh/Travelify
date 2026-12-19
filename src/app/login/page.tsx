@@ -8,15 +8,7 @@ import Footer from '@/components/footer/Footer'
 import Preloader from '@/components/preloader/Preloader'
 
 export default function Login() {
-    const [isLoading, setIsLoading] = useState(true)
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setIsLoading(false)
-        }, 2000) // 2 seconds delay, adjust as needed
-
-        return () => clearTimeout(timer)
-    }, [])
+    const [isLoading, setIsLoading] = useState(false)
 
     return (
         <AnimatePresence mode="wait">

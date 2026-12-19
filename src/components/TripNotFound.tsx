@@ -12,15 +12,7 @@ import { ClipLoader } from "react-spinners";
 import { useState, useEffect } from "react";
 
 const TripNotFound: React.FC = () => {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 550);
-
-    return () => clearTimeout(timer);
-  }, []);
+  const [isLoading, setIsLoading] = useState(false);
 
   return (
     <div className="flex flex-col min-h-screen">

@@ -9,19 +9,11 @@ import { ClipLoader } from "react-spinners";
 import { isUserAuthenticated } from "@/lib/auth";
 
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
     isUserAuthenticated().then(setIsLoggedIn);
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 550);
-
-    return () => clearTimeout(timer);
   }, []);
 
   return (

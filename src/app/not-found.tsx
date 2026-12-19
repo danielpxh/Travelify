@@ -10,20 +10,12 @@ import { isUserAuthenticated } from "@/lib/auth";
 import { Home, AlertCircle } from "lucide-react";
 
 export default function NotFound() {
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
     const router = useRouter();
 
     useEffect(() => {
         isUserAuthenticated().then(setIsLoggedIn);
-    }, []);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setIsLoading(false);
-        }, 550);
-
-        return () => clearTimeout(timer);
     }, []);
 
     return (
