@@ -2,24 +2,17 @@
 
 import React, { useState, useEffect } from "react";
 import TipsPage from "@/components/tips/Tips"
-import NavigationBar from '@/components/header/Header'
-import Footer from '@/components/footer/Footer'
-import { isUserAuthenticated } from "@/lib/auth";
 import { ClipLoader } from "react-spinners";
 
 export default function TravelTips() {
 
     const [isLoading, setIsLoading] = useState(false);
-    const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
 
-    useEffect(() => {
-        isUserAuthenticated().then(setIsLoggedIn);
-    }, []);
 
 
     return (
         <>
-            <div className="flex flex-col min-h-screen">
+            <div className="flex flex-col flex-grow">
                 {isLoading ? (
                     <div className="flex justify-center items-center flex-grow">
                         <ClipLoader
@@ -31,9 +24,7 @@ export default function TravelTips() {
                     </div>
                 ) : (
                     <main className="flex-grow">
-                        <NavigationBar />
                         <TipsPage />
-                        <Footer isLoggedIn={!!isLoggedIn} />
                     </main>
                 )}
             </div>

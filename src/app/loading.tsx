@@ -1,8 +1,10 @@
-import { BrandLoader } from "@/components/brand/BrandLoader";
+import { Spinner } from "@/components/Spinner";
 
-// Shown automatically by Next.js during route-segment navigation and while
-// server components in a route are still streaming. Gives users a branded
-// "page is loading" indicator across the whole app.
+// Shown inside the shared header and footer while a page loads.
 export default function Loading() {
-  return <BrandLoader label="Loading your adventure…" />;
+  return (
+    <div className="flex flex-grow items-center justify-center py-24">
+      <Spinner label="Loading…" />
+    </div>
+  );
 }

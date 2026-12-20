@@ -60,6 +60,12 @@ create table if not exists public.trip (
   created_at timestamptz not null default now()
 );
 
+-- Meal slot for a restaurant: breakfast | lunch | snack | dinner.
+alter table public.restaurant add column if not exists meal text;
+
+-- Start date of the trip, so each day can show its real date.
+alter table public.trip add column if not exists start_date date;
+
 create index if not exists trip_email_idx on public.trip (email);
 create index if not exists trip_slug_idx on public.trip (slug);
 

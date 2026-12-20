@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import ChatWidget from "@/components/ChatWidget";
+import NavigationBar from "@/components/header/Header";
+import Footer from "@/components/footer/Footer";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -34,7 +37,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen bg-background text-foreground">
-        <Providers>{children}</Providers>
+        <Providers>
+          <NavigationBar />
+          <div className="flex flex-col flex-grow">{children}</div>
+          <Footer />
+          <ChatWidget />
+        </Providers>
       </body>
     </html>
   );

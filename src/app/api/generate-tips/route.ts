@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAIProvider } from "@/lib/ai";
+import { stripMarkdown } from "@/lib/text";
 import { mentionsMalaysia, MALAYSIA_ONLY_MESSAGE } from "@/lib/malaysia";
 
 // Helper function to fetch related images from an external API
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({
-      text,
+      text: stripMarkdown(text),
       images: relatedImages,
       provider: ai.id,
       model: ai.model,

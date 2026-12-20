@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAIProvider } from "@/lib/ai";
+import { stripMarkdown } from "@/lib/text";
 
 // Travelify's in-app assistant. Replaces the retired Dialogflow chat and runs
 // on the same provider abstraction as the rest of the app (Gemini by default,
@@ -10,7 +11,7 @@ interface ChatMessage {
   content: string;
 }
 
-const SYSTEM_PROMPT = `You are Travelify Assistant, a friendly AI travel helper for Travelify, an AI-powered travel planner focused on Malaysia.
+const SYSTEM_PROMPT = `You are Travelify Chatbot, a quick helper for the Travelify app and short travel questions about Malaysia. Keep replies under 100 words and in plain text with no markdown symbols such as ** or #. For detailed destination guides, point users to the Tips page; for full itineraries, point them to the Planner.
 - Only help with travel within Malaysia and the Travelify app. If a question is about another country or a place outside Malaysia, politely say you only cover Malaysia and suggest a Malaysian alternative. Help users with trip ideas, destinations, food, budgeting, culture, and how to use the app (the Planner builds full itineraries; the Tips page gives destination advice).
 - Specialize in Malaysian travel but still answer general travel questions helpfully.
 - Keep replies concise, warm, and practical. Use short paragraphs or bullet points. Give prices in MYR where relevant.
@@ -46,12 +47,12 @@ export async function POST(req: NextRequest) {
     const ai = getAIProvider(provider);
     const reply = await ai.generateText(buildPrompt(recent, message), {
       temperature: 0.7,
-      maxOutputTokens: 800,
+      maxOutputTokens: 250,
       system: SYSTEM_PROMPT,
     });
 
     return NextResponse.json({
-      response: reply.trim(),
+      response: stripMarkdown(reply),
       provider: ai.id,
       model: ai.model,
     });

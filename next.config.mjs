@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Load only the parts of big icon and UI libraries that the pages use.
+  experimental: {
+    optimizePackageImports: ["lucide-react", "react-icons", "antd", "@radix-ui/react-icons"],
+  },
   // swcMinify: true,
   images: {
     remotePatterns: [

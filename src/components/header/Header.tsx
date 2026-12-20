@@ -1,10 +1,9 @@
 "use client"
 
+import { supabase } from "@/lib/supabaseClient";
 import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
-import { User } from '@supabase/supabase-js'
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Moon, Sun, Menu, LogIn, LogOut, Settings, LayoutDashboard } from "lucide-react"
@@ -19,13 +18,14 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Logo } from "@/components/brand/Logo"
 import React, { useEffect, useState } from "react";
-import { isUserAuthenticated } from "@/lib/auth";
+import { usePathname } from "next/navigation";
+import { TravelifyLoader } from "@/components/brand/TravelifyLoader";
+import { clearAuthCache } from "@/lib/auth";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 const navItems = [
     { href: '/', label: 'Home' },
     { href: '/tips', label: 'Tips' },
-    { href: '/aboutus', label: 'About' },
-    { href: '/donate', label: 'Donate' },
 ]
 
 const authNavItems = [
@@ -33,19 +33,28 @@ const authNavItems = [
     { href: '/trips', label: 'Trips' },
 ]
 
-const contactItem = { href: "/contactus", label: "Contact" }
+const tailNavItems = [
+  { href: "/aboutus", label: "About" },
+  { href: "/donate", label: "Donate" },
+  { href: "/contactus", label: "Contact" },
+]
 
 export default function NavigationBar() {
     const [isOpen, setIsOpen] = useState(false)
     const { theme, setTheme, systemTheme } = useTheme()
-    const [mounted, setMounted] = useState(false)
-    const [user, setUser] = useState<User | null>(null)
-    const [displayName, setDisplayName] = useState<string>("")
+    const { user, ready, displayName, hint } = useAuth()
+    // Branded loader while switching tabs; hidden once the new page has shown.
+    const [pageLoading, setPageLoading] = useState(false)
+    const pathname = usePathname()
+    useEffect(() => {
+        setPageLoading(false)
+    }, [pathname])
+    const startPageLoading = (href: string) => {
+        if (href !== pathname) setPageLoading(true)
+    }
     const router = useRouter()
-    const supabase = createClientComponentClient()
 
     useEffect(() => {
-        setMounted(true)
         const savedTheme = localStorage.getItem('theme')
         if (savedTheme) {
             setTheme(savedTheme)
@@ -53,40 +62,7 @@ export default function NavigationBar() {
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
             setTheme(prefersDark ? 'dark' : 'light')
         }
-
-        // Load the user's preferred greeting name: first name, else the first
-        // word of a custom display name, else the email local-part.
-        const loadDisplayName = async (u: User | null) => {
-            if (!u) { setDisplayName(""); return }
-            const { data } = await supabase
-                .from('users')
-                .select('first_name, full_name')
-                .eq('id', u.id)
-                .single()
-            const name =
-                data?.first_name?.trim() ||
-                data?.full_name?.trim()?.split(' ')[0] ||
-                u.email?.split('@')[0] ||
-                ""
-            setDisplayName(name)
-        }
-
-        const getUser = async () => {
-            const { data: { user } } = await supabase.auth.getUser()
-            setUser(user)
-            loadDisplayName(user)
-        }
-        getUser()
-
-        const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-            setUser(session?.user ?? null)
-            loadDisplayName(session?.user ?? null)
-        })
-
-        return () => {
-            authListener.subscription.unsubscribe()
-        }
-    }, [setTheme, supabase.auth])
+    }, [setTheme])
 
     useEffect(() => {
         if (theme) {
@@ -104,16 +80,17 @@ export default function NavigationBar() {
 
     const handleLogout = async () => {
         await supabase.auth.signOut()
+        clearAuthCache()
         router.push('/')
         router.refresh()
     }
 
-    if (!mounted) return null
-
     return (
+        <>
+        {pageLoading && <TravelifyLoader label="Opening page…" />}
         <header className="bg-background shadow-sm">
             <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-                <Link href="/" className="flex items-center gap-2 group">
+                <Link href="/" onClick={() => startPageLoading('/')} className="flex items-center gap-2 group">
                     <Logo size={34} className="transition-transform group-hover:-rotate-6" />
                     <span className="text-2xl font-extrabold bg-gradient-to-r from-orange-500 via-rose-500 to-violet-600 bg-clip-text text-transparent">
                         Travelify
@@ -124,15 +101,17 @@ export default function NavigationBar() {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={() => startPageLoading(item.href)}
                             className="text-sm font-medium hover:text-primary"
                         >
                             {item.label}
                         </Link>
                     ))}
-                    {[...(user ? authNavItems : []), contactItem].map((item) => (
+                    {[...(user || (!ready && hint) ? authNavItems : []), ...tailNavItems].map((item) => (
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={() => startPageLoading(item.href)}
                             className="text-sm font-medium hover:text-primary"
                         >
                             {item.label}
@@ -144,9 +123,9 @@ export default function NavigationBar() {
                         onClick={toggleTheme}
                         aria-label="Toggle theme"
                     >
-                        {currentTheme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <Moon className="h-5 w-5 dark:hidden" /><Sun className="hidden h-5 w-5 dark:block" />
                     </Button>
-                    {user ? (
+                    {!ready && hint ? <span className="inline-block h-9 w-24 animate-pulse rounded-md bg-muted" /> : user ? (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -160,7 +139,7 @@ export default function NavigationBar() {
                                 <DropdownMenuLabel className="font-normal">
                                     <div className="flex flex-col space-y-1">
                                         <p className="text-sm font-medium leading-none">
-                                            {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
+                                            {displayName ? `Welcome back, ${displayName}` : <span className="inline-block h-4 w-28 animate-pulse rounded bg-muted" />}
                                         </p>
                                     </div>
                                 </DropdownMenuLabel>
@@ -202,17 +181,17 @@ export default function NavigationBar() {
                                     key={item.href}
                                     href={item.href}
                                     className="text-sm font-medium hover:text-primary"
-                                    onClick={() => setIsOpen(false)}
+                                    onClick={() => { setIsOpen(false); startPageLoading(item.href) }}
                                 >
                                     {item.label}
                                 </Link>
                             ))}
-                            {[...(user ? authNavItems : []), contactItem].map((item) => (
+                            {[...(user || (!ready && hint) ? authNavItems : []), ...tailNavItems].map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     className="text-sm font-medium hover:text-primary"
-                                    onClick={() => setIsOpen(false)}
+                                    onClick={() => { setIsOpen(false); startPageLoading(item.href) }}
                                 >
                                     {item.label}
                                 </Link>
@@ -235,7 +214,7 @@ export default function NavigationBar() {
                                     </>
                                 )}
                             </Button>
-                            {user ? (
+                            {!ready && hint ? <span className="inline-block h-9 w-24 animate-pulse rounded-md bg-muted" /> : user ? (
                                 <>
                                     <Button variant="outline" size="sm" asChild className="w-full justify-start" onClick={() => { router.push('/dashboard'); setIsOpen(false); }}>
                                         <Link href="/dashboard">
@@ -267,5 +246,6 @@ export default function NavigationBar() {
                 </Sheet>
             </div>
         </header>
+        </>
     )
 }

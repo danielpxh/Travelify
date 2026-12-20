@@ -1,112 +1,85 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { AnimatedList } from "@/components/ui/animated-list";
+import { useEffect, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
 
-interface LoadingMessage {
-    message: string;
-    icon: string;
-    color: string;
-}
-
-const loadingMessages: LoadingMessage[] = [
-    {
-        message: "Scouting the coolest spots for your squad! 🕵️‍♀️",
-        icon: "🗺️",
-        color: "#FFB800",
-    },
-    {
-        message: "Taste-testing all the local delicacies (yum!) 😋",
-        icon: "🍽️",
-        color: "#00C9A7",
-    },
-    {
-        message: "Calculating the perfect selfie angles... 📸",
-        icon: "🤳",
-        color: "#FF3D71",
-    },
-    {
-        message: "Negotiating with the weather for perfect vibes ☀️",
-        icon: "🌦️",
-        color: "#1E86FF",
-    },
-    {
-        message: "Crafting the ultimate playlist for your journey 🎵",
-        icon: "🎧",
-        color: "#9C27B0",
-    },
-    {
-        message: "Ensuring your accommodations are Insta-worthy 🏨",
-        icon: "📸",
-        color: "#FF9800",
-    },
-    {
-        message: "Locating the best Wi-Fi spots (priorities, right?) 📶",
-        icon: "💻",
-        color: "#4CAF50",
-    },
-    {
-        message: "Arranging surprise encounters with local legends 🦸‍♀️",
-        icon: "🤝",
-        color: "#E91E63",
-    },
+// The steps Travelify goes through while it builds a trip. Each one is shown
+// in turn, so the wait feels like progress rather than a spinner.
+const STEPS = [
+  "Reading your dates and budget",
+  "Finding stops along your route",
+  "Picking hawker stalls and cafés",
+  "Checking what's open that day",
+  "Estimating costs in ringgit",
+  "Putting it all into day-by-day plans",
 ];
 
-const extendedMessages: LoadingMessage[] = Array.from(
-    { length: 5 },
-    () => loadingMessages
-).flat();
+const STEP_MS = 1800;
 
-interface LoadingItemProps {
-    message: string;
-    icon: string;
-    color: string;
-}
+export function TripPlanningLoadingList() {
+  const [done, setDone] = useState(0);
 
-const LoadingItem: React.FC<LoadingItemProps> = ({ message, icon, color }) => {
-    return (
-        <figure
-            className={cn(
-                "relative mx-auto min-h-fit w-full max-w-[400px] cursor-pointer overflow-hidden rounded-2xl p-4",
-                "transition-all duration-200 ease-in-out hover:scale-[103%]",
-                "bg-white [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)]",
-                "dark:bg-transparent dark:backdrop-blur-md dark:[border:1px_solid_rgba(255,255,255,.1)] dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset]"
-            )}
-        >
-            <div className="flex flex-row items-center gap-3">
-                <div
-                    className="flex size-10 items-center justify-center rounded-2xl"
-                    style={{
-                        backgroundColor: color,
-                    }}
-                >
-                    <span className="text-lg">{icon}</span>
-                </div>
-                <div className="flex flex-col overflow-hidden">
-                    <p className="text-sm font-normal dark:text-white/60">{message}</p>
-                </div>
-            </div>
-        </figure>
-    );
-};
+  useEffect(() => {
+    // Advance through the steps, then hold on the last one until the trip is ready.
+    const timer = setInterval(() => {
+      setDone((d) => (d < STEPS.length - 1 ? d + 1 : d));
+    }, STEP_MS);
+    return () => clearInterval(timer);
+  }, []);
 
-interface TripPlanningLoadingListProps {
-    className?: string;
-}
+  const progress = Math.round(((done + 0.5) / STEPS.length) * 100);
 
-export const TripPlanningLoadingList: React.FC<TripPlanningLoadingListProps> = ({ className }) => {
-    return (
+  return (
+    <div className="space-y-6">
+      {/* Route line with a plane that moves along it as steps finish. */}
+      <div className="relative h-10">
+        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-muted" />
         <div
-            className={cn(
-                "relative flex h-[400px] w-full flex-col p-6 overflow-hidden rounded-lg bg-background",
-                className
-            )}
+          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full brand-gradient transition-all duration-700 ease-out"
+          style={{ width: `${progress}%` }}
+        />
+        <div
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-2xl transition-all duration-700 ease-out"
+          style={{ left: `${progress}%` }}
+          aria-hidden
         >
-            <AnimatedList>
-                {extendedMessages.map((item, idx) => (
-                    <LoadingItem {...item} key={idx} />
-                ))}
-            </AnimatedList>
+          ✈️
         </div>
-    );
-};
+      </div>
+
+      <ol className="space-y-3">
+        {STEPS.map((label, index) => {
+          const isDone = index < done;
+          const isCurrent = index === done;
+          return (
+            <li
+              key={label}
+              className={`flex items-center gap-3 text-sm transition-opacity duration-500 ${
+                index > done ? "opacity-40" : "opacity-100"
+              }`}
+            >
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                  isDone
+                    ? "bg-emerald-500 text-white"
+                    : isCurrent
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isDone ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : isCurrent ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                )}
+              </span>
+              <span className={isCurrent ? "font-semibold" : ""}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

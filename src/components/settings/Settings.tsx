@@ -1,8 +1,8 @@
 "use client"
 
+import { supabase } from "@/lib/supabaseClient";
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { User } from '@supabase/supabase-js'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -35,7 +35,6 @@ export default function SettingsPage() {
     const [loading, setLoading] = useState(true)
     const [updating, setUpdating] = useState(false)
     const router = useRouter()
-    const supabase = createClientComponentClient()
     const { toast } = useToast()
 
     useEffect(() => {
@@ -69,7 +68,7 @@ export default function SettingsPage() {
             setLoading(false)
         }
         getUser()
-    }, [supabase])
+    }, [])
 
     const updateProfile = async (event: React.FormEvent) => {
         event.preventDefault()

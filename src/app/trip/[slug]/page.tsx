@@ -1,21 +1,19 @@
 import { redirect } from "next/navigation";
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
-import { cookies } from "next/headers";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TripDetail } from "@/components/TripDetail";
 import TripNotFound from "@/components/TripNotFound";
-import Header from "@/components/header/Header";
-import Footer from "@/components/footer/Footer";
 
 const Trip = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
 
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = await createSupabaseServerClient();
 
+  // getUser checks the session with Supabase, unlike getSession, which trusts the cookie.
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return redirect("/login");
   }
 
@@ -33,7 +31,7 @@ const Trip = async ({ params }: { params: Promise<{ slug: string }> }) => {
     `
     )
     .eq("slug", slug)
-    .eq("email", session.user.email)
+    .eq("email", user.email)
     .single();
 
   if (error || !trip) {
@@ -42,13 +40,11 @@ const Trip = async ({ params }: { params: Promise<{ slug: string }> }) => {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col flex-grow">
       <main className="flex-grow">
-        <Header />
         <div className="container mx-auto mt-2 px-4 py-12 md:py-16">
           <TripDetail trip={trip} />
         </div>
-        <Footer isLoggedIn={true} />
       </main>
     </div>
   );

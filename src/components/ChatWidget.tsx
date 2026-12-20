@@ -1,6 +1,6 @@
 "use client";
 
-import { X, MessageCircle, Send, Loader2, GripVertical } from "lucide-react";
+import { X, Bot, Send, Loader2, GripVertical } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ interface Position {
 const WELCOME: ChatMessage = {
   role: "assistant",
   content:
-    "Hi! I'm your Travelify assistant. Ask me anything about traveling in Malaysia, or how to plan your next trip. ✈️",
+    "Hi! I'm the Travelify Chatbot. I answer quick questions and help you use the app. For detailed guides, try Tips. To build a full itinerary, use the Planner.",
 };
 
 const ChatWidget = () => {
@@ -174,7 +174,7 @@ const ChatWidget = () => {
                 <Logo size={22} />
               </span>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">Travelify Assistant</p>
+                <p className="text-sm font-semibold">Travelify Chatbot</p>
                 <p className="text-[11px] text-white/80">AI travel helper</p>
               </div>
             </div>
@@ -219,6 +219,21 @@ const ChatWidget = () => {
             <div ref={messagesEndRef} />
           </div>
 
+          {messages.length === 1 && (
+            <div className="flex flex-wrap gap-2 border-t border-border bg-card px-3 pt-3">
+              {["How do I plan a trip?", "Where are my saved trips?", "A quick tip for Penang?"].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => setInputMessage(q)}
+                  className="rounded-full border px-3 py-1 text-xs hover:bg-accent"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Input */}
           <form
             onSubmit={sendMessage}
@@ -247,8 +262,8 @@ const ChatWidget = () => {
           onClick={openChat}
           className="group fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full px-5 py-6 shadow-lg brand-gradient text-white hover:opacity-95"
         >
-          <MessageCircle className="h-5 w-5 transition-transform group-hover:scale-110" />
-          Chat with Travelify
+          <Bot className="h-5 w-5 transition-transform group-hover:scale-110" />
+          Chat with Travelify Chatbot
         </Button>
       )}
     </>

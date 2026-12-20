@@ -3,25 +3,27 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { differenceInDays } from "date-fns";
-import { Loader2, Compass } from "lucide-react";
 import {
-  FaPlaneDeparture,
-  FaPlaneArrival,
-  FaWallet,
-  FaDollarSign,
-  FaGem,
-  FaUser,
-  FaUsers,
-  FaCamera,
-  FaMountain,
-  FaTheaterMasks,
-  FaGlassCheers,
-  FaUtensilSpoon,
-  FaCarrot,
-  FaBacon,
-} from "react-icons/fa";
-import { MdFamilyRestroom } from "react-icons/md";
-import { TbFriends } from "react-icons/tb";
+  Beef,
+  Camera,
+  Coins,
+  Compass,
+  Crown,
+  Drama,
+  Flower2,
+  House,
+  Loader2,
+  Mountain,
+  Music,
+  PlaneLanding,
+  PlaneTakeoff,
+  Salad,
+  User,
+  Users,
+  Utensils,
+  Wallet,
+} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,8 +53,10 @@ import {
 import { OptionCard } from "@/components/OptionCard";
 import { RainbowButton } from "@/components/ui/rainbow-button";
 import { TripPlanningLoadingList } from "@/components/TripPlanningLoadingList";
+import { LocationCombobox } from "@/components/plan/LocationCombobox";
 import { toast } from "@/hooks/use-toast";
 import {
+  canonicalMalaysiaPlace,
   MALAYSIA_FEDERAL_TERRITORIES,
   MALAYSIA_STATES,
   mentionsMalaysia,
@@ -128,6 +132,17 @@ export default function Plan() {
   const [isLoading, setIsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const router = useRouter();
+  const [step, setStep] = useState(0);
+  const STEP_NAMES = ["Where, when & pace", "Who & budget", "Your style"];
+  // Fields that must be valid before moving past each step.
+  const STEP_FIELDS: (keyof z.infer<typeof formSchema>)[][] = [
+    ["from", "to", "dateRange"],
+    ["budget", "travelingWith"],
+  ];
+  const goNext = async () => {
+    const ok = await form.trigger(STEP_FIELDS[step]);
+    if (ok) setStep((s) => Math.min(2, s + 1));
+  };
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -190,7 +205,11 @@ export default function Plan() {
       const response = await fetch("/api/generate-trip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          from: canonicalMalaysiaPlace(values.from),
+          to: canonicalMalaysiaPlace(values.to),
+        }),
       });
 
       if (!response.ok) throw new Error("Failed to generate trip");
@@ -239,8 +258,64 @@ export default function Plan() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {(() => {
+            const w = form.watch();
+            const days =
+              w.dateRange?.from && w.dateRange?.to
+                ? differenceInDays(w.dateRange.to, w.dateRange.from) + 1
+                : null;
+            const parts = [
+              w.from && w.to ? `${w.from} to ${w.to}` : "Where to?",
+              days ? `${days} day${days > 1 ? "s" : ""}` : null,
+              w.budget || null,
+              w.travelingWith || null,
+              w.pace || null,
+            ].filter(Boolean);
+            return (
+              <div className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
+                <p className="font-semibold">
+                  Step {step + 1} of 3 · {STEP_NAMES[step]}
+                </p>
+                <p className="mt-1 text-muted-foreground">{parts.join(" · ")}</p>
+              </div>
+            );
+          })()}
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                // Enter in an early step moves on instead of submitting the trip.
+                if (step === 2) form.handleSubmit(onSubmit)(e);
+                else goNext();
+              }}
+              className="space-y-8"
+            >
+              {step === 0 && (
+              <div className="space-y-6">
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Recommended Trips from Travelify
+                </p>
+                <div className="flex flex-wrap gap-2">
+                {[
+                  { label: "Weekend in Penang", from: "Kuala Lumpur", to: "Penang" },
+                  { label: "Langkawi beach break", from: "Kuala Lumpur", to: "Langkawi" },
+                  { label: "Melaka heritage walk", from: "Kuala Lumpur", to: "Melaka" },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      form.setValue("from", preset.from, { shouldValidate: true });
+                      form.setValue("to", preset.to, { shouldValidate: true });
+                    }}
+                    className="rounded-full border bg-background px-3 py-1 text-sm hover:bg-accent"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                </div>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <FormField
                   control={form.control}
@@ -250,21 +325,13 @@ export default function Plan() {
                       <FormLabel>From</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <FaPlaneDeparture className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                          <Input
-                            className="pl-10"
+                          <PlaneTakeoff className="absolute left-3 top-1/2 z-10 pointer-events-none -translate-y-1/2 transform text-gray-400" />
+                          <LocationCombobox
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
                             placeholder="Enter Malaysian location"
-                            {...field}
-                            onChange={(e) =>
-                              handleLocationInput(e.target.value, "from")
-                            }
-                            list="fromLocations"
                           />
-                          <datalist id="fromLocations">
-                            {allPlaceOptions.map((suggestion, index) => (
-                              <option key={index} value={suggestion} />
-                            ))}
-                          </datalist>
                         </div>
                       </FormControl>
                       <FormMessage />
@@ -280,21 +347,13 @@ export default function Plan() {
                       <FormLabel>To</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <FaPlaneArrival className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                          <Input
-                            className="pl-10"
+                          <PlaneLanding className="absolute left-3 top-1/2 z-10 pointer-events-none -translate-y-1/2 transform text-gray-400" />
+                          <LocationCombobox
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
                             placeholder="Enter Malaysian destination"
-                            {...field}
-                            onChange={(e) =>
-                              handleLocationInput(e.target.value, "to")
-                            }
-                            list="toLocations"
                           />
-                          <datalist id="toLocations">
-                            {allPlaceOptions.map((suggestion, index) => (
-                              <option key={index} value={suggestion} />
-                            ))}
-                          </datalist>
                         </div>
                       </FormControl>
                       <FormMessage />
@@ -324,7 +383,45 @@ export default function Plan() {
                   )}
                 />
               </div>
+              <FormField
+                control={form.control}
+                name="pace"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Trip Pace</FormLabel>
+                    <div className="grid grid-cols-3 gap-4">
+                      <OptionCard
+                        icon={User}
+                        label="Relaxed"
+                        isSelected={field.value === "Relaxed"}
+                        onClick={() => field.onChange("Relaxed")}
+                      />
+                      <OptionCard
+                        icon={Camera}
+                        label="Balanced"
+                        isSelected={field.value === "Balanced"}
+                        onClick={() => field.onChange("Balanced")}
+                      />
+                      <OptionCard
+                        icon={Mountain}
+                        label="Packed"
+                        isSelected={field.value === "Packed"}
+                        onClick={() => field.onChange("Packed")}
+                      />
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Relaxed = fewer stops per day, Packed = see as much as possible.
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
+              </div>
+              )}
+
+              {step === 1 && (
+              <div className="space-y-8">
               <FormField
                 control={form.control}
                 name="budget"
@@ -333,19 +430,19 @@ export default function Plan() {
                     <FormLabel>Budget</FormLabel>
                     <div className="grid grid-cols-3 gap-4">
                       <OptionCard
-                        icon={FaWallet}
+                        icon={Wallet}
                         label="Budget"
                         isSelected={field.value === "Budget"}
                         onClick={() => field.onChange("Budget")}
                       />
                       <OptionCard
-                        icon={FaDollarSign}
+                        icon={Coins}
                         label="Moderate"
                         isSelected={field.value === "Moderate"}
                         onClick={() => field.onChange("Moderate")}
                       />
                       <OptionCard
-                        icon={FaGem}
+                        icon={Crown}
                         label="Luxury"
                         isSelected={field.value === "Luxury"}
                         onClick={() => field.onChange("Luxury")}
@@ -364,25 +461,25 @@ export default function Plan() {
                     <FormLabel>Traveling with</FormLabel>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <OptionCard
-                        icon={FaUser}
+                        icon={User}
                         label="Solo"
                         isSelected={field.value === "Solo"}
                         onClick={() => field.onChange("Solo")}
                       />
                       <OptionCard
-                        icon={TbFriends}
+                        icon={Flower2}
                         label="Couple"
                         isSelected={field.value === "Couple"}
                         onClick={() => field.onChange("Couple")}
                       />
                       <OptionCard
-                        icon={MdFamilyRestroom}
+                        icon={House}
                         label="Family"
                         isSelected={field.value === "Family"}
                         onClick={() => field.onChange("Family")}
                       />
                       <OptionCard
-                        icon={FaUsers}
+                        icon={Users}
                         label="Friends"
                         isSelected={field.value === "Friends"}
                         onClick={() => field.onChange("Friends")}
@@ -393,6 +490,10 @@ export default function Plan() {
                 )}
               />
 
+              </div>
+              )}
+              {step === 2 && (
+              <div className="space-y-8">
               <FormField
                 control={form.control}
                 name="activities"
@@ -401,7 +502,7 @@ export default function Plan() {
                     <FormLabel>Activities interested</FormLabel>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <OptionCard
-                        icon={FaCamera}
+                        icon={Camera}
                         label="Sight seeing"
                         isSelected={field.value.includes("Sight seeing")}
                         onClick={() => {
@@ -414,7 +515,7 @@ export default function Plan() {
                         }}
                       />
                       <OptionCard
-                        icon={FaMountain}
+                        icon={Mountain}
                         label="Adventure"
                         isSelected={field.value.includes("Adventure")}
                         onClick={() => {
@@ -425,7 +526,7 @@ export default function Plan() {
                         }}
                       />
                       <OptionCard
-                        icon={FaTheaterMasks}
+                        icon={Drama}
                         label="Cultural experiences"
                         isSelected={field.value.includes(
                           "Cultural experiences"
@@ -442,7 +543,7 @@ export default function Plan() {
                         }}
                       />
                       <OptionCard
-                        icon={FaGlassCheers}
+                        icon={Music}
                         label="Nightlife"
                         isSelected={field.value.includes("Nightlife")}
                         onClick={() => {
@@ -466,7 +567,7 @@ export default function Plan() {
                     <FormLabel>Food preferences</FormLabel>
                     <div className="grid grid-cols-3 gap-4">
                       <OptionCard
-                        icon={FaUtensilSpoon}
+                        icon={Utensils}
                         label="Local cuisine"
                         isSelected={field.value.includes("Local cuisine")}
                         onClick={() => {
@@ -479,7 +580,7 @@ export default function Plan() {
                         }}
                       />
                       <OptionCard
-                        icon={FaCarrot}
+                        icon={Salad}
                         label="Vegan"
                         isSelected={field.value.includes("Vegan")}
                         onClick={() => {
@@ -490,7 +591,7 @@ export default function Plan() {
                         }}
                       />
                       <OptionCard
-                        icon={FaBacon}
+                        icon={Beef}
                         label="Keto"
                         isSelected={field.value.includes("Keto")}
                         onClick={() => {
@@ -501,40 +602,6 @@ export default function Plan() {
                         }}
                       />
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="pace"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Trip pace</FormLabel>
-                    <div className="grid grid-cols-3 gap-4">
-                      <OptionCard
-                        icon={FaUser}
-                        label="Relaxed"
-                        isSelected={field.value === "Relaxed"}
-                        onClick={() => field.onChange("Relaxed")}
-                      />
-                      <OptionCard
-                        icon={FaCamera}
-                        label="Balanced"
-                        isSelected={field.value === "Balanced"}
-                        onClick={() => field.onChange("Balanced")}
-                      />
-                      <OptionCard
-                        icon={FaMountain}
-                        label="Packed"
-                        isSelected={field.value === "Packed"}
-                        onClick={() => field.onChange("Packed")}
-                      />
-                    </div>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Relaxed = fewer stops per day, Packed = see as much as possible.
-                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -576,6 +643,24 @@ export default function Plan() {
                 )}
               />
 
+              </div>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setStep((s) => Math.max(0, s - 1))}
+                  disabled={step === 0}
+                >
+                  Back
+                </Button>
+                {step < 2 && (
+                  <Button type="button" onClick={goNext}>
+                    Next
+                  </Button>
+                )}
+              </div>
+              {step === 2 && (
               <div className="flex flex-col items-center gap-4">
                 <RainbowButton type="submit" disabled={isLoading}>
                   {isLoading ? (
@@ -588,6 +673,7 @@ export default function Plan() {
                   )}
                 </RainbowButton>
               </div>
+              )}
             </form>
           </Form>
         </CardContent>
@@ -602,9 +688,9 @@ export default function Plan() {
       >
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Planning your epic adventure! 🚀</DialogTitle>
+            <DialogTitle>Building Your Itinerary</DialogTitle>
             <DialogDescription>
-              Hang tight while we curate the perfect trip for you!
+              We’re checking the route, picking stops and estimating ringgit costs.
             </DialogDescription>
           </DialogHeader>
           <TripPlanningLoadingList />
