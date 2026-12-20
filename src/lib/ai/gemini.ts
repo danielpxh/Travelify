@@ -8,7 +8,7 @@ import {
 // Default model. `gemini-pro` (Gemini 1.0 Pro) is retired, so we use a
 // current, broadly-available model and allow an env override so the model
 // can be bumped without a code change.
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 /** Google Gemini implementation of the AIProvider contract. */
 export class GeminiProvider implements AIProvider {
