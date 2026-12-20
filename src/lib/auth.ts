@@ -1,11 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabaseClient";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-// New publishable key scheme, with fallback to the legacy anon key.
-const supabasePublishableKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
-
-const supabase = createClient(supabaseUrl, supabasePublishableKey);
+// One shared client, stored in cookies like the rest of the app, so logging
+// out clears the session everywhere.
 
 // Login-check cache. A successful result is reused for AUTH_CACHE_TTL_MS, then
 // checked again. Logged-out and failed results are never kept.
@@ -16,6 +12,11 @@ let authCache: { promise: Promise<boolean>; expiresAt: number } | null = null;
 supabase.auth.onAuthStateChange(() => {
   authCache = null;
 });
+
+// Call on logout so the next check is not answered from the old session.
+export function clearAuthCache() {
+  authCache = null;
+}
 
 // Shares one in-flight check across Header, Footer and each page, so a page
 // navigation does not repeat the Supabase round trips.

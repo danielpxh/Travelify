@@ -1,6 +1,7 @@
 "use client";
 
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { supabase } from "@/lib/supabaseClient";
+import { useRouter } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -25,7 +26,7 @@ export default function Trips() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [sortCriteria, setSortCriteria] = useState<string>("created_at");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const supabase = createClientComponentClient();
+  const router = useRouter();
 
   useEffect(() => {
     async function getTrips() {
@@ -35,6 +36,11 @@ export default function Trips() {
           data: { user },
         } = await supabase.auth.getUser();
         console.log("Current user:", user?.email); // Debug log
+
+        if (!user) {
+          router.push("/login");
+          return;
+        }
 
         if (user?.email) {
           // Fetch trips for the user
@@ -60,7 +66,7 @@ export default function Trips() {
     }
 
     getTrips();
-  }, [supabase, sortOrder, sortCriteria]);
+  }, [router, sortOrder, sortCriteria]);
 
   const handleSortCriteriaChange = (value: string) => {
     setSortCriteria(value);

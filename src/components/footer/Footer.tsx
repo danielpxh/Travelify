@@ -1,14 +1,13 @@
 "use client"
 
+import { supabase } from "@/lib/supabaseClient";
 import Link from 'next/link'
 import { Facebook, Twitter, Instagram, Linkedin, Mail } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
 import React, { useEffect, useState } from "react";
-import { isUserAuthenticated } from "@/lib/auth";
-import { User } from "@supabase/supabase-js";
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useRouter } from "next/navigation";
 
 const authFooterItems = [
@@ -16,14 +15,12 @@ const authFooterItems = [
   { href: '/trips', label: 'Trips' },
 ]
 
-export default function Footer({ isLoggedIn }: { isLoggedIn: boolean }) {
+export default function Footer() {
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
-  const [user, setUser] = useState<User | null>(null)
+  const { user } = useAuth()
   const router = useRouter();
-  const supabase = createClientComponentClient();
-  const [mounted, setMounted] = useState(false)
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -58,31 +55,9 @@ export default function Footer({ isLoggedIn }: { isLoggedIn: boolean }) {
     }
   }
   
-  useEffect(() => {
-    setMounted(true);
-
-    const getUser = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      setUser(user);
-    };
-    getUser();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setUser(session?.user ?? null);
-      }
-    );
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, [supabase.auth]);
-
   return (
     <>
-      <footer className="bg-zinc-850 mt-auto text-muted-foreground">
+      <footer className="bg-background mt-auto text-muted-foreground">
         <div className="container mx-auto px-4 py-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-4">

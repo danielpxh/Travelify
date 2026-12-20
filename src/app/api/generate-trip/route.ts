@@ -1,9 +1,14 @@
 import { differenceInDays } from "date-fns";
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createRouteHandlerClient } from "@supabase/auth-helpers-nextjs";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAIProvider } from "@/lib/ai";
-import { mentionsMalaysia, MALAYSIA_ONLY_MESSAGE } from "@/lib/malaysia";
+import { stripMarkdown } from "@/lib/text";
+import { geocodeStop } from "@/lib/geocode";
+import {
+  canonicalMalaysiaPlace,
+  mentionsMalaysia,
+  MALAYSIA_ONLY_MESSAGE,
+} from "@/lib/malaysia";
 
 // Helper function to clean and parse JSON response
 const parseAIResponse = (text: string) => {
@@ -71,8 +76,7 @@ const createBasicDailyPlan = (dayNumber: number) => ({
 
 export async function POST(req: Request) {
   try {
-    const cookieStore = cookies();
-    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    const supabase = await createSupabaseServerClient();
 
     const {
       data: { user },
@@ -84,7 +88,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const {
+    let {
       from,
       to,
       dateRange,
@@ -99,6 +103,9 @@ export async function POST(req: Request) {
     } = body;
 
     // Malaysia-only rule, enforced on the server too (the form check can be bypassed).
+    from = canonicalMalaysiaPlace(String(from ?? ""));
+    to = canonicalMalaysiaPlace(String(to ?? ""));
+
     if (!mentionsMalaysia(String(from ?? "")) || !mentionsMalaysia(String(to ?? ""))) {
       return NextResponse.json(
         { success: false, error: MALAYSIA_ONLY_MESSAGE },
@@ -139,6 +146,8 @@ export async function POST(req: Request) {
     }
 
 IMPORTANT: All places, restaurants, and activities MUST be located within or very close to ${to}. Do not include locations that are far from the destination.
+IMPORTANT: Keep each day's stops within about 15 km of each other (one area or town). Order each day's stops so the route is short and runs from morning to evening. Never put far-apart areas on the same day.
+IMPORTANT: Every day needs a lunch and a dinner. Add a breakfast or a snack only where it fits naturally. Every restaurant must have a "meal" value: breakfast, lunch, snack or dinner.
 IMPORTANT: Use real, well-known, currently-operating places with accurate latitude/longitude coordinates.
 
 Respond ONLY with a JSON object. No markdown, no explanations.
@@ -167,7 +176,7 @@ Structure:
     {
       "dayNumber": <1-${tripDuration}>,
       "places": [{"name": "", "description": "", "latitude": 0, "longitude": 0}],
-      "restaurants": [{"name": "", "description": "", "latitude": 0, "longitude": 0}],
+      "restaurants": [{"meal": "breakfast | lunch | snack | dinner", "name": "", "description": "", "latitude": 0, "longitude": 0}],
       "activities": [{"name": "", "description": "", "latitude": 0, "longitude": 0}]
     }
   ]
@@ -189,7 +198,7 @@ Structure:
 
     let parsedItinerary;
     try {
-      parsedItinerary = parseAIResponse(text);
+      parsedItinerary = parseAIResponse(stripMarkdown(text));
     } catch (error) {
       console.warn("Failed to parse AI response, creating basic itinerary");
       parsedItinerary = {
@@ -204,6 +213,20 @@ Structure:
           createBasicDailyPlan(i + 1)
         ),
       };
+    }
+
+    // Replace AI-guessed coordinates with looked-up ones, so pins land on real places.
+    // If lookup fails, the AI coordinates are kept.
+    for (const plan of parsedItinerary.dailyPlans) {
+      for (const list of [plan.places, plan.restaurants, plan.activities]) {
+        for (const stop of list ?? []) {
+          const found = await geocodeStop(stop.name, parsedItinerary.to_place);
+          if (found) {
+            stop.latitude = found.lat;
+            stop.longitude = found.lng;
+          }
+        }
+      }
     }
 
     const slug = `${from}-to-${to}-${Date.now()}`
@@ -235,6 +258,15 @@ Structure:
         throw tripError;
       }
 
+      // Saved separately so a missing start_date column never blocks the trip.
+      const startDate = new Date(dateRange.from);
+      const startIso = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, "0")}-${String(startDate.getDate()).padStart(2, "0")}`;
+      const { error: startError } = await supabase
+        .from("trip")
+        .update({ start_date: startIso })
+        .eq("id", tripData.id);
+      if (startError) console.warn("Could not save start_date:", startError.message);
+
       for (const plan of parsedItinerary.dailyPlans) {
         const { data: dailyPlanData, error: dailyPlanError } = await supabase
           .from("dailyplan")
@@ -261,13 +293,18 @@ Structure:
 
         if (plan.restaurants?.length) {
           for (const restaurant of plan.restaurants) {
-            await supabase.from("restaurant").insert({
+            const row = {
               name: restaurant.name,
               description: restaurant.description,
               latitude: restaurant.latitude,
               longitude: restaurant.longitude,
               dailyplan_id: dailyPlanData.id,
-            });
+            };
+            // Try with the meal column first; fall back if the column is not in the database yet.
+            const { error: mealError } = await supabase
+              .from("restaurant")
+              .insert({ ...row, meal: restaurant.meal ?? null });
+            if (mealError) await supabase.from("restaurant").insert(row);
           }
         }
 

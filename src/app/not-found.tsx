@@ -2,24 +2,17 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import NavigationBar from "@/components/header/Header";
-import Footer from "@/components/footer/Footer";
 import { ClipLoader } from "react-spinners";
 import { Button } from "@/components/ui/button";
-import { isUserAuthenticated } from "@/lib/auth";
 import { Home, AlertCircle } from "lucide-react";
 
 export default function NotFound() {
     const [isLoading, setIsLoading] = useState(false);
-    const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
     const router = useRouter();
 
-    useEffect(() => {
-        isUserAuthenticated().then(setIsLoggedIn);
-    }, []);
 
     return (
-        <div className="flex flex-col min-h-screen">
+        <div className="flex flex-col flex-grow">
             {isLoading ? (
                 <div className="flex justify-center items-center flex-grow">
                     <ClipLoader
@@ -31,7 +24,6 @@ export default function NotFound() {
                 </div>
             ) : (
                 <main className="flex-grow">
-                    <NavigationBar />
                     <div className="flex flex-col items-center justify-center flex-grow py-16 md:py-20 bg-gradient-to-b from-background to-muted pt-[-4rem]">
                         <div className="container px-4 md:px-8 py-16 md:py-20 flex flex-col items-center justify-center space-y-8 text-center">
                             <div className="space-y-4">
@@ -55,7 +47,6 @@ export default function NotFound() {
                             </div>
                         </div>
                     </div>
-                    <Footer isLoggedIn={isLoggedIn ?? false} />
                 </main>
             )}
         </div>

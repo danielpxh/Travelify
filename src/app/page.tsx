@@ -1,23 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import NavigationBar from "@/components/header/Header";
-import Footer from "@/components/footer/Footer";
 import Hero from "@/components/hero/Hero";
-import ChatWidget from "@/components/ChatWidget";
 import { ClipLoader } from "react-spinners";
-import { isUserAuthenticated } from "@/lib/auth";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    isUserAuthenticated().then(setIsLoggedIn);
-  }, []);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col flex-grow">
       {isLoading ? (
         <div className="flex justify-center items-center flex-grow">
           <ClipLoader
@@ -29,10 +21,7 @@ export default function Home() {
         </div>
       ) : (
         <main className="flex-grow">
-          <NavigationBar />
           <Hero />
-          <ChatWidget />
-          <Footer isLoggedIn={isLoggedIn ?? false} />
         </main>
       )}
     </div>

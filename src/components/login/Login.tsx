@@ -1,8 +1,8 @@
 "use client";
 
+import { supabase } from "@/lib/supabaseClient";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toaster";
+import { TravelifyLoader } from "@/components/brand/TravelifyLoader";
 import { isRateLimitError, RATE_LIMIT_MESSAGE } from "@/lib/utils";
 
 // localStorage keys for the "remember me" preference.
@@ -38,7 +39,6 @@ export default function LoginPage() {
   );
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabase = createClientComponentClient();
   const { toast } = useToast();
 
   // When the user arrives from the password-reset email link, Supabase has
@@ -96,8 +96,8 @@ export default function LoginPage() {
         variant: "default",
       });
 
+      // Full-screen loader stays up until the Home page is shown.
       router.push("/");
-      router.refresh();
     } catch (error) {
       setError((error as Error).message);
       toast({
@@ -204,6 +204,8 @@ export default function LoginPage() {
     };
 
   return (
+    <>
+    {loading && <TravelifyLoader label="Logging you in…" />}
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -356,5 +358,6 @@ export default function LoginPage() {
         </CardFooter>
       </Card>
     </motion.div>
+    </>
   );
 }

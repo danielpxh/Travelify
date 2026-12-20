@@ -3,8 +3,6 @@
 import React, { useState, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import LoginPage from "@/components/login/Login"
-import NavigationBar from '@/components/header/Header'
-import Footer from '@/components/footer/Footer'
 import Preloader from '@/components/preloader/Preloader'
 
 export default function Login() {
@@ -22,9 +20,7 @@ export default function Login() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.5 }}
                 >
-                    <NavigationBar />
                     <LoginPage />
-                    <Footer isLoggedIn={false} />
                 </motion.div>
             )}
         </AnimatePresence>

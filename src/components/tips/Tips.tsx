@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Spinner } from "@/components/Spinner";
 import {
   Card,
   CardContent,
@@ -155,12 +156,13 @@ export default function TipsPage() {
             </Alert>
           )}
 
+          {isLoading && <Spinner label="Finding local tips…" className="py-8" />}
           {aiResponse && (
             <div className="space-y-4">
               {answeredBy && (
                 <div className="flex justify-end">
                   <Badge variant="secondary" className="text-xs">
-                    Answered by {answeredBy.provider} · {answeredBy.model}
+                    Answered by Travelify
                   </Badge>
                 </div>
               )}

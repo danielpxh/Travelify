@@ -1,7 +1,7 @@
+@import 'antd/dist/reset.css';
 @import "tailwindcss/base";
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
-@import 'antd/dist/reset.css';
 
 @layer base {
   :root {
@@ -38,22 +38,22 @@
     /* Deep twilight-ocean dark mode. */
     --background: 202 45% 7%;
     --foreground: 190 30% 94%;
-    --card: 202 40% 10%;
+    --card: 202 38% 13%;
     --card-foreground: 190 30% 94%;
-    --popover: 202 40% 10%;
+    --popover: 202 38% 13%;
     --popover-foreground: 190 30% 94%;
     --primary: 175 70% 45%;            /* bright teal */
     --primary-foreground: 202 45% 8%;
     --secondary: 202 30% 16%;
     --secondary-foreground: 190 30% 94%;
-    --muted: 202 28% 16%;
-    --muted-foreground: 195 15% 65%;
+    --muted: 202 35% 10%;
+    --muted-foreground: 195 18% 74%;
     --accent: 22 90% 60%;              /* sunset coral/orange */
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 202 25% 22%;
-    --input: 202 25% 22%;
+    --border: 202 25% 28%;
+    --input: 202 25% 28%;
     --ring: 175 70% 45%;
     --color-1: 22 95% 60%;
     --color-2: 340 90% 65%;

@@ -1,5 +1,6 @@
 "use client"
 
+import { supabase } from "@/lib/supabaseClient";
 import Link from 'next/link'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,12 +8,10 @@ import { ArrowRight, Globe, Map, Star, Users, Zap } from "lucide-react"
 import React, { useState, useEffect } from 'react';
 import { isUserAuthenticated } from "@/lib/auth";
 import { User } from "@supabase/supabase-js";
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
 export default function Hero() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [user, setUser] = useState<User | null>(null)
-    const supabase = createClientComponentClient()
 
     useEffect(() => {
         async function checkAuth() {
@@ -38,7 +37,7 @@ export default function Hero() {
         return () => {
             authListener.subscription.unsubscribe();
         };
-    }, [supabase]);
+    }, []);
 
     return (
         <>
@@ -49,7 +48,7 @@ export default function Hero() {
                 <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-teal-300/30 blur-3xl" />
                 <div className="relative container mx-auto px-4 text-center">
                     <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-sm font-medium text-white backdrop-blur">
-                        <Zap className="h-4 w-4" /> AI-powered trip planning
+                        <Zap className="h-4 w-4" /> AI-Powered Trip Planning
                     </span>
                     <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-6xl mb-6">
                         Plan Your Dream Trip with AI

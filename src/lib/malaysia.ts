@@ -74,3 +74,19 @@ export function mentionsMalaysia(text: string): boolean {
 /** The message shown when a request breaks the Malaysia-only rule. */
 export const MALAYSIA_ONLY_MESSAGE =
   "Travelify only plans trips within Malaysia. Please enter a Malaysian state, federal territory or place.";
+
+/**
+ * Turns "penang", "KUALA lumpur" or "Pulau pinang" into the standard name
+ * used in the app (for example "Penang"). Matching ignores case. Anything not
+ * in the list is returned with each word capitalised.
+ */
+export function canonicalMalaysiaPlace(input: string): string {
+  const cleaned = input.trim().replace(/\s+/g, " ");
+  const match = ALL_TERMS.find(
+    (term) => term.toLowerCase() === cleaned.toLowerCase()
+  );
+  if (match) return match;
+  return cleaned
+    .toLowerCase()
+    .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+}

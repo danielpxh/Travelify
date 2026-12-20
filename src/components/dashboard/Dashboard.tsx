@@ -1,8 +1,8 @@
 "use client"
 
+import { supabase } from "@/lib/supabaseClient";
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { User } from '@supabase/supabase-js'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,6 @@ export default function DashboardPage() {
     const [userDetails, setUserDetails] = useState<UserDetails | null>(null)
     const [loading, setLoading] = useState(true)
     const router = useRouter()
-    const supabase = createClientComponentClient()
 
     useEffect(() => {
         const getUser = async () => {
@@ -43,7 +42,7 @@ export default function DashboardPage() {
             setLoading(false)
         }
         getUser()
-    }, [supabase])
+    }, [])
 
     if (loading) {
         return (
