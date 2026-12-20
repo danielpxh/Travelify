@@ -212,7 +212,7 @@ function DayCard({
           {mapsUrl && (
             <Button asChild variant="outline" size="sm" className="gap-2">
               <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                <Navigation className="h-4 w-4" /> Open route
+                <Navigation className="h-4 w-4" /> Open Route
               </a>
             </Button>
           )}
