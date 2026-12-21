@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Moon, Sun, Menu, LogIn, LogOut, Settings, LayoutDashboard } from "lucide-react"
+import { Moon, Sun, Menu, LogIn, LogOut, Settings, LayoutDashboard, House, Lightbulb, Compass, Plane, Info, Heart, Mail } from "lucide-react"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -22,6 +22,16 @@ import { usePathname } from "next/navigation";
 import { TravelifyLoader } from "@/components/brand/TravelifyLoader";
 import { clearAuthCache } from "@/lib/auth";
 import { useAuth } from "@/components/auth/AuthProvider";
+
+const MENU_ICONS: Record<string, typeof House> = {
+    '/': House,
+    '/tips': Lightbulb,
+    '/plan': Compass,
+    '/trips': Plane,
+    '/aboutus': Info,
+    '/donate': Heart,
+    '/contactus': Mail,
+}
 
 const navItems = [
     { href: '/', label: 'Home' },
@@ -174,74 +184,67 @@ export default function NavigationBar() {
                             <Menu className="h-6 w-6" />
                         </Button>
                     </SheetTrigger>
-                    <SheetContent side="right">
-                        <nav className="flex flex-col space-y-4">
-                            {navItems.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className="text-sm font-medium hover:text-primary"
-                                    onClick={() => { setIsOpen(false); startPageLoading(item.href) }}
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
-                            {[...(user || (!ready && hint) ? authNavItems : []), ...tailNavItems].map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className="text-sm font-medium hover:text-primary"
-                                    onClick={() => { setIsOpen(false); startPageLoading(item.href) }}
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
-                            <Button
-                                variant="ghost"
-                                size="sm"
+                    <SheetContent side="right" className="flex w-[85%] max-w-sm flex-col gap-6 p-6">
+                        <div className="flex items-center gap-2">
+                            <Logo size={28} />
+                            <span className="text-xl font-extrabold bg-gradient-to-r from-orange-500 via-rose-500 to-violet-600 bg-clip-text text-transparent">Travelify</span>
+                        </div>
+                        <nav className="flex flex-col gap-1">
+                            {[...navItems, ...(user || (!ready && hint) ? authNavItems : []), ...tailNavItems].map((item) => {
+                                const Icon = MENU_ICONS[item.href] ?? House
+                                const active = pathname === item.href
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        onClick={() => { setIsOpen(false); startPageLoading(item.href) }}
+                                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent ${active ? "bg-accent text-accent-foreground" : ""}`}
+                                    >
+                                        <Icon className="h-4 w-4 text-muted-foreground" />
+                                        {item.label}
+                                    </Link>
+                                )
+                            })}
+                        </nav>
+                        <div className="mt-auto flex flex-col gap-2 border-t pt-4">
+                            <button
+                                type="button"
                                 onClick={toggleTheme}
-                                className="justify-start"
+                                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-accent"
                             >
-                                {currentTheme === 'light' ? (
-                                    <>
-                                        <Moon className="h-5 w-5 mr-2" />
-                                        Dark Mode
-                                    </>
-                                ) : (
-                                    <>
-                                        <Sun className="h-5 w-5 mr-2" />
-                                        Light Mode
-                                    </>
-                                )}
-                            </Button>
-                            {!ready && hint ? <span className="inline-block h-9 w-24 animate-pulse rounded-md bg-muted" /> : user ? (
+                                <Moon className="h-4 w-4 text-muted-foreground dark:hidden" />
+                                <Sun className="hidden h-4 w-4 text-muted-foreground dark:block" />
+                                {currentTheme === "light" ? "Dark mode" : "Light mode"}
+                            </button>
+                            {!ready && hint ? (
+                                <span className="mx-3 inline-block h-9 w-40 animate-pulse rounded-md bg-muted" />
+                            ) : user ? (
                                 <>
-                                    <Button variant="outline" size="sm" asChild className="w-full justify-start" onClick={() => { router.push('/dashboard'); setIsOpen(false); }}>
-                                        <Link href="/dashboard">
-                                            <LayoutDashboard className="h-4 w-4 mr-2" />
-                                            Dashboard
-                                        </Link>
-                                    </Button>
-                                    <Button variant="outline" size="sm" asChild className="w-full justify-start" onClick={() => { router.push('/settings'); setIsOpen(false); }}>
-                                        <Link href="/settings">
-                                            <Settings className="h-4 w-4 mr-2" />
-                                            Settings
-                                        </Link>
-                                    </Button>
-                                    <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => { handleLogout(); setIsOpen(false); }}>
-                                        <LogOut className="h-4 w-4 mr-2" />
-                                        Log out
-                                    </Button>
+                                    <p className="px-3 pt-2 text-xs text-muted-foreground">
+                                        {displayName ? `Welcome back, ${displayName}` : "Signed in"}
+                                    </p>
+                                    <Link href="/dashboard" onClick={() => setIsOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
+                                        <LayoutDashboard className="h-4 w-4 text-muted-foreground" /> Dashboard
+                                    </Link>
+                                    <Link href="/settings" onClick={() => setIsOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
+                                        <Settings className="h-4 w-4 text-muted-foreground" /> Settings
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        onClick={() => { handleLogout(); setIsOpen(false) }}
+                                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-accent"
+                                    >
+                                        <LogOut className="h-4 w-4" /> Log out
+                                    </button>
                                 </>
                             ) : (
-                                <Button variant="outline" size="sm" asChild className="w-full justify-start">
+                                <Button asChild className="w-full gap-2">
                                     <Link href="/login" onClick={() => setIsOpen(false)}>
-                                        <LogIn className="h-4 w-4 mr-2" />
-                                        Login
+                                        <LogIn className="h-4 w-4" /> Log in
                                     </Link>
                                 </Button>
                             )}
-                        </nav>
+                        </div>
                     </SheetContent>
                 </Sheet>
             </div>

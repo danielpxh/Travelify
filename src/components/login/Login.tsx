@@ -212,7 +212,7 @@ export default function LoginPage() {
       exit={{ opacity: 0, y: -20 }}
       transition={{ duration: 0.5 }}
     >
-      <Card className="w-[350px] mx-auto mt-28 mb-28">
+      <Card className="mx-4 w-auto max-w-[350px] sm:mx-auto mt-28 mb-28">
         <CardHeader>
           <CardTitle>
             {mode === "login"

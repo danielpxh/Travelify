@@ -260,10 +260,11 @@ const ChatWidget = () => {
       ) : (
         <Button
           onClick={openChat}
-          className="group fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full px-5 py-6 shadow-lg brand-gradient text-white hover:opacity-95"
+          aria-label="Chat with Travelify Chatbot"
+          className="group fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full px-4 py-6 shadow-lg brand-gradient text-white hover:opacity-95 sm:px-5"
         >
           <Bot className="h-5 w-5 transition-transform group-hover:scale-110" />
-          Chat with Travelify Chatbot
+          <span className="hidden sm:inline">Chat with Travelify Chatbot</span>
         </Button>
       )}
     </>
